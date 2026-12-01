@@ -19,6 +19,30 @@
     "CCOC(=O)C(F)(F)F": {
       "ko": "에틸 트리플루오로아세테이트",
       "en": "ethyl trifluoroacetate"
+    },
+    "CCO": {
+      "ko": "에탄올",
+      "en": "ethanol"
+    },
+    "CO": {
+      "ko": "메탄올",
+      "en": "methanol"
+    },
+    "CC(=O)O": {
+      "ko": "아세트산",
+      "en": "acetic acid"
+    },
+    "CCN(CC)CC": {
+      "ko": "트리에틸아민",
+      "en": "triethylamine"
+    },
+    "Cl": {
+      "ko": "염소 원자 (모델 출력 SMILES; 염산으로 해석하지 않음)",
+      "en": "chlorine atom (model output; not interpreted as hydrochloric acid)"
+    },
+    "O": {
+      "ko": "산소 원자 (모델 출력 SMILES; 물로 해석하지 않음)",
+      "en": "oxygen atom (model output; not interpreted as water)"
     }
   },
   "reaction_classes": {
