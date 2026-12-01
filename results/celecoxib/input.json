@@ -1,0 +1,6 @@
+{
+  "name": "celecoxib",
+  "name_ko": "셀레콕시브",
+  "smiles": "Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F",
+  "selection_reason": "핵심 유기합성 반응이 명확하게 규명되어 있고 검증된 합성 경로와 문헌을 대조하기 쉽다. 위치선택성과 반응 조건 최적화를 분석하기에 적합하며, 분자 복잡도와 작용기 다양성도 적절하다."
+}

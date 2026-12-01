@@ -1,0 +1,10 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.tmp
+*.log
+.env
+results/*/raw/
+results/*/summary.json
+results/*/tables/

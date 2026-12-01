@@ -1,0 +1,49 @@
+{
+  "source": {
+    "title": "Continuous processes for the manufacture of celecoxib",
+    "url": "https://patents.google.com/patent/WO2019064139A1/en",
+    "kind": "patent"
+  },
+  "reported_route": {
+    "first_reaction": "Claisen condensation of 4-methylacetophenone and ethyl trifluoroacetate to 4,4,4-trifluoro-1-(4-methylphenyl)butane-1,3-dione",
+    "second_reaction": "Cyclocondensation with (4-sulfamoylphenyl)hydrazine hydrochloride to celecoxib",
+    "historical_reported_yield_percent": 46
+  },
+  "continuous_process_conditions": {
+    "first_step_temperature_celsius": {
+      "nominal": 50,
+      "tolerance": 5
+    },
+    "second_step_temperature_celsius": {
+      "nominal": 90,
+      "tolerance": 5
+    },
+    "first_step_solvent": "absolute ethanol",
+    "second_step_solvent": "ethanol/water",
+    "second_step_hydrazine_form": "(4-sulfamoylphenyl)hydrazine hydrochloride",
+    "first_step_residence_time_minutes": {
+      "minimum": 1,
+      "maximum": 10
+    },
+    "second_step_residence_time_minutes": {
+      "minimum": 7,
+      "maximum": 140
+    },
+    "pressure_note": "Pressure prevents boiling in the continuous reactors"
+  },
+  "alternative_batch_conditions": {
+    "source_title": "Process for preparation of celecoxib",
+    "url": "https://patents.google.com/patent/US7919633B2/en",
+    "solvent": "ethyl acetate/water",
+    "preferred_volume_ratio_ethyl_acetate_to_water": [
+      50,
+      50
+    ],
+    "temperature_range_celsius": {
+      "minimum": 25,
+      "maximum": "solvent reflux"
+    }
+  },
+  "interpretation": "These are literature conditions and reported literature yield, not model predictions or conditions experimentally reproduced in this project.",
+  "regioselectivity_note": "The patent reports that the hydrochloride salt of the hydrazine gives the 1,5-diarylpyrazole regioselectively and limits the undesired 1,3-diarylpyrazole isomer."
+}
