@@ -2,7 +2,7 @@
 
 ## 요약
 
-AiZynthFinder는 셀레콕시브를 1,3-디카보닐 화합물과 아릴하이드라진의 한 단계 축합 고리화로 연결했다. ASKCOS와 Parrot 조건 모델을 실제 실행해 후보를 얻었다. 두 수율 모델도 실행했지만 학습 반응 유형이 달라 출력은 진단값으로만 보관했다. 문헌에는 1,3-디케톤 제조와 하이드라진 고리화를 잇는 두 단계 경로와 연속 반응 조건이 보고되어 있다.
+AiZynthFinder는 셀레콕시브를 1,3-디카보닐 화합물과 아릴하이드라진의 한 단계 축합 고리화로 연결했다. ASKCOS와 Parrot 조건 모델을 실제 실행해 후보를 얻었다. SynthEx는 재실행에서 전체 파이프라인을 마쳤지만 비평가가 경로를 부적합으로 판정했다. 두 수율 모델도 실행했지만 학습 반응 유형이 달라 출력은 진단값으로만 보관했다. 문헌에는 1,3-디케톤 제조와 하이드라진 고리화를 잇는 두 단계 경로와 연속 반응 조건이 보고되어 있다.
 
 ## 1. 선택한 물질과 이유
 
@@ -60,7 +60,7 @@ Yield-BERT의 35.16%와 DRFP의 29.73% (트리 표준편차 32.16%p)는 둘 다 
 | 모델 | 결과 | 해석 |
 |---|---|---|
 | AiZynthFinder | 기본 USPTO/ZINC 검색에서 최상위 경로 1단계; 분류 라벨 `Unrecognized` | 경로 연결은 제안했으나 반응 분류 라벨은 설명력이 없었다. ZINC 기록은 구매 확인이 아니다. |
-| SynthEx | 실제 호출 시도, 경로 결과 없음 | Gemini Flash에서 503 UNAVAILABLE, Pro에서 429 RESOURCE_EXHAUSTED (무료 티어 할당량 0). 경로를 생성하지 못했다. |
+| SynthEx | 전체 파이프라인 완료, 경로 부적합 | Flash-Lite 경로는 비평가가 `NOT satisfactory`로 판정: 피라졸 N-아릴 결합을 잘못 끊어 미해결·비재고 중간체를 남겼다. 제약 재시도는 빈 경로; Flash 재시도는 503. |
 | ASKCOS | 실행 성공 | v2 FP 조건 후보 3개를 얻었다. 온도·점수는 수율이나 실험 검증값이 아니다. |
 | Parrot | 실행 성공 | USPTO 체크포인트에서 후보 15개를 얻었다. 빔 순위 점수는 확률이 아니다. |
 | Yield-BERT | 실행 성공, 적용 불가 | 원시 출력 35.16%; Buchwald–Hartwig 학습 모델이므로 피라졸 고리화에는 외삽값이다. |
@@ -75,7 +75,7 @@ DRFP의 AstraZeneca ELN 분할 평가에서는 학습·검증 자료 577건과 �
 | 역할 | 모델·저장소 | 설정·상태 |
 |---|---|---|
 | 합성 경로 | [AiZynthFinder](https://github.com/MolecularAI/aizynthfinder) | 버전 4.4.1; USPTO 정책, ZINC 재고. 기본 검색 100회 반복, 120초 제한; 실행함 |
-| 합성 경로 | [SynthEx](https://github.com/schwallergroup/synthex/tree/submission) | Gemini 3.7 Flash/3.1 Pro Preview 호출 시도; 503/429로 경로 결과 없음 |
+| 합성 경로 | [SynthEx](https://github.com/schwallergroup/synthex/tree/submission) | Gemini 3.5 Flash-Lite 전체 파이프라인 완료; 비평가가 불완전한 경로로 거부. 다른 재시도는 빈 경로 또는 503 |
 | 합성 조건 | [ASKCOS context_recommender](https://gitlab.com/mlpds_mit/askcosv2/context_recommender) | v2 FP endpoint; CPU Docker 서비스에서 조건 후보 3개 추론 |
 | 합성 조건 | [Parrot](https://github.com/wangxr0526/Parrot) | USPTO 체크포인트 CPU 추론 성공; 후보 15개 |
 | 산출율 | [Yield-BERT / rxn_yields](https://github.com/rxn4chemistry/rxn_yields) | FullCV_01 Buchwald–Hartwig 체크포인트 CPU 추론; 35.16% 진단 출력, 반응 범위 밖 |

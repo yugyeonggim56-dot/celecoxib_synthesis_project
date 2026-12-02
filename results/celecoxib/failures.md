@@ -2,7 +2,7 @@
 
 | 모델 | 상태 | 기록 |
 |---|---|---|
-| SynthEx | 호출 완료 단계까지 실패 | Gemini 3.7 Flash 요청은 `503 UNAVAILABLE` (일시적 고수요)였고, Gemini 3.1 Pro Preview 재시도는 `429 RESOURCE_EXHAUSTED` (무료 티어 할당량 0, 응답상 재시도 대기 약 20시간 48분)이었다. SynthEx 경로 결과는 없다. |
+| SynthEx | 재실행 완료, 경로 부적합 | Gemini 3.5 Flash-Lite로 5단계 파이프라인이 완료되고 체크포인트 검증도 통과했다. 하지만 경로 비평가가 결과를 `NOT satisfactory`로 판정했다. 생성된 한 단계는 피라졸 N-아릴 결합을 끊어 미해결·비재고 중간체를 남겼고, 요청된 디케톤 + 아릴하이드라진 고리화와 다르다. 정확한 고리화 전략을 준 재시도는 빈 경로를 반환했다. Gemini 3.7/3.8 Flash는 503 UNAVAILABLE, 별도 Flash-Lite 재시도는 방향족 결합 절단 연산 오류로 경로를 만들지 못했다. SynthEx의 경로 예측 결과는 채택하지 않는다. |
 | ASKCOS context_recommender | 실행 성공 | CPU Docker v2 FP endpoint에서 후보 3개를 받았다. 후보 속 `Cl`은 원본 모델 SMILES 그대로 보존하며 염산이라고 재해석하지 않는다. |
 | Parrot | 실행 성공 | CPU 체크포인트 추론으로 후보 15개를 얻었다. `Cl` 시약 슬롯도 염산으로 확정할 근거가 없다. 순차 전처리로 Windows 워커 호환 문제를 피했다. |
 | Yield-BERT | 실행 성공, 적용 불가 | Buchwald–Hartwig 학습 체크포인트에서 35.16% 원시 출력. 피라졸 고리화 반응에 대한 out-of-domain 진단값이며 수율 예측으로 쓰지 않는다. |
