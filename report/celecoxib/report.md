@@ -2,7 +2,7 @@
 
 ## 요약
 
-AiZynthFinder는 셀레콕시브를 1,3-디카보닐 화합물과 아릴하이드라진의 한 단계 축합 고리화로 연결했다. ASKCOS와 Parrot 조건 모델을 실제 실행해 후보를 얻었다. SynthEx는 재실행에서 전체 파이프라인을 마쳤지만 비평가가 경로를 부적합으로 판정했다. 두 수율 모델도 실행했지만 학습 반응 유형이 달라 출력은 진단값으로만 보관했다. 문헌에는 1,3-디케톤 제조와 하이드라진 고리화를 잇는 두 단계 경로와 연속 반응 조건이 보고되어 있다.
+AiZynthFinder는 셀레콕시브를 1,3-디카보닐 화합물과 아릴하이드라진의 한 단계 축합 고리화로 연결했다. ASKCOS와 Parrot 조건 모델을 실제 실행해 후보를 얻었다. SynthEx는 전체 파이프라인을 마쳤지만 비평가가 경로를 부적합으로 판정했다. 두 수율 모델도 실행했지만 학습 반응 유형이 달라 출력은 진단값으로만 보관했다. 문헌에는 1,3-디케톤 제조와 하이드라진 고리화를 잇는 두 단계 경로와 연속 반응 조건이 보고되어 있다.
 
 ## 1. 선택한 물질과 이유
 
@@ -83,7 +83,6 @@ DRFP의 AstraZeneca ELN 분할 평가에서는 학습·검증 자료 577건과 �
 
 ## 참고문헌
 
-1. RCSB Protein Data Bank, [CEL ligand summary](https://www.rcsb.org/ligand/CEL).
+1. [RCSB Protein Data Bank, CEL ligand summary](https://www.rcsb.org/ligand/CEL).
 2. [WO2019064139A1, Continuous processes for the manufacture of celecoxib](https://patents.google.com/patent/WO2019064139A1/en).
 3. [US7919633B2, Process for preparation of celecoxib](https://patents.google.com/patent/US7919633B2/en).
-
