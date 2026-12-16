@@ -1,6 +1,6 @@
 # 셀레콕시브 합성 프로젝트
 
-이 저장소는 물질 정보를 받아 합성 경로와 조건·수율 모델을 실행하고, 근거 자료를 모아 보고서를 만드는 `synthesis-report` skill과 셀레콕시브 사례를 담는다. 수업 재현 제출에서는 Solar Pro4가 `skill/synthesis-report/SKILL.md`를 읽고 입력과 원본 결과를 사용해 보고서를 작성한다. `report/celecoxib/`의 문서는 현재 실행 결과를 바탕으로 만든 검토용 미리보기다.
+이 저장소는 물질 정보를 받아 합성 경로와 조건·수율 모델을 실행하고, 근거 자료를 모아 보고서를 만드는 `synthesis-report` skill과 셀레콕시브 사례를 담는다. 제출 보고서는 Solar Pro4가 `skill/synthesis-report/SKILL.md`와 입력·원본 결과를 바탕으로 작성했다. `report/celecoxib/`에는 최종 Markdown, DOCX, PDF와 구조 경로 그림이 있다.
 
 ## 구성
 
@@ -9,7 +9,7 @@
 | `skill/synthesis-report/SKILL.md` | 입력 형식, 여섯 모델의 저장소와 실행 지침, 적용 판정, 보고서 규칙 |
 | `skill/synthesis-report/scripts/` | AiZynthFinder·DRFP 실행 코드, 결과 취합, 그림·수치 검사·DOCX 생성 코드 |
 | `results/celecoxib/` | 입력과 선정 이유, 원본 모델 출력, 단계 설명, 실패 기록, 취합 결과와 표 |
-| `report/celecoxib/` | 한국어 보고서 미리보기, 구조 경로 그림, DOCX/PDF |
+| `report/celecoxib/` | Solar Pro4가 작성한 한국어 최종 보고서(Markdown, DOCX, PDF), 구조 경로 그림 |
 
 모델 체크포인트와 AiZynthFinder 정책·재고 데이터는 크기 및 별도 설치가 필요해 저장소에 포함하지 않는다. 모델별 상태와 실행 제한은 `results/celecoxib/failures.md`와 `raw/model_versions.json`에 기록했다.
 
