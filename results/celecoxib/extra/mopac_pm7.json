@@ -1,0 +1,65 @@
+{
+  "analysis": "MOPAC PM7 geometry optimization",
+  "compound": "celecoxib",
+  "structure_source": {
+    "pdb_id": "3LN1",
+    "ligand_id": "CEL",
+    "author_chain": "A",
+    "label_asym_id": "L",
+    "url": "https://www.rcsb.org/structure/3LN1"
+  },
+  "provenance": {
+    "source": "User-provided calculation summary",
+    "raw_input_available": false,
+    "raw_output_available": false,
+    "mopac_version": null
+  },
+  "calculation": {
+    "method": "PM7",
+    "phase": "gas phase",
+    "hydrogens_added_before_optimization": true,
+    "optimization_converged": true,
+    "gnorm_threshold_kcal_mol_angstrom": 0.1,
+    "final_gradient_norm_kcal_mol_angstrom": 0.086,
+    "esp_keyword_removed_after_sulfur_d_orbital_conflict": true
+  },
+  "properties": {
+    "heat_of_formation_kcal_mol": -146.28,
+    "heat_of_formation_kj_mol": -612.06,
+    "homo_ev": -9.793,
+    "lumo_ev": -1.354,
+    "homo_lumo_gap_ev": 8.44,
+    "ionization_energy_ev": 9.79,
+    "dipole_moment_debye": 4.79,
+    "cosmo_surface_area_angstrom2": 358.2,
+    "cosmo_volume_angstrom3": 410.3
+  },
+  "partial_charges_e": {
+    "sulfonamide_nitrogen": -0.94,
+    "sulfonyl_oxygen_1": -0.91,
+    "sulfonyl_oxygen_2": -0.91,
+    "sulfonamide_nh2_hydrogen_approx_each": 0.295,
+    "trifluoromethyl_carbon": 0.57,
+    "trifluoromethyl_fluorine_approx_each": -0.19,
+    "sulfur_method_sensitive": 2.35
+  },
+  "interpretation_sources": [
+    {
+      "title": "MOPAC PM7 method",
+      "url": "https://openmopac.net/Manual/pm7.html"
+    },
+    {
+      "title": "MOPAC GNORM keyword",
+      "url": "https://openmopac.net/Manual/gnorm.html"
+    },
+    {
+      "title": "Hydrogen bonding in sulfonamides",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/11745765/"
+    }
+  ],
+  "interpretation_limits": [
+    "Atom-centered partial charges are method-dependent and do not by themselves establish reaction sites, hydrogen-bond roles, acidity, or kinetics.",
+    "The HOMO-LUMO gap of a gas-phase optimized isolated molecule is not a reaction barrier or a direct measure of experimental reaction rate.",
+    "Raw MOPAC input and output files were not provided, so the calculation could not be independently rerun from this summary."
+  ]
+}
