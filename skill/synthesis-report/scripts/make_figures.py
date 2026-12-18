@@ -3,7 +3,8 @@
 
   fig1_route.png        정방향 합성 경로: 단계마다 출발물질 → 생성물 구조와 이름, 재고 표기
   fig2_conditions.png   단계별 1위 조건 후보(ASKCOS, Parrot)의 성분 구조
-  fig3_yieldbert.png    Yield-BERT의 학습 범위 안 대조 3건: 실측 대 예측 수율
+  fig3_yieldbert.png    Yield-BERT 학습 범위 안 대조가 있으면 실측 대 예측 수율
+  fig3_model_performance.png  Yield-BERT 대조가 없으면 DRFP 시험 성능과 평균 기준 비교
 
 사용: python make_figures.py --dir results/propranolol --out report/figures
 """
@@ -180,6 +181,33 @@ def fig_yieldbert(summary, out):
     plt.close(fig)
 
 
+def fig_drfp_performance(summary, out):
+    plt.rcParams["font.family"] = "Malgun Gothic"
+    plt.rcParams["axes.unicode_minus"] = False
+    metric = summary["yields"]["checks"]["drfp_random_forest"]
+    labels = ["DRFP + 랜덤 포레스트", "평균 기준"]
+    values = [metric["mae_pp"], metric["mean_baseline_mae_pp"]]
+    colors = [TEAL, "#9BB0C1"]
+    fig, ax = plt.subplots(figsize=(6.4, 3.6), dpi=200)
+    bars = ax.barh(labels, values, color=colors, height=0.52)
+    ax.invert_yaxis()
+    ax.set_xlim(0, max(values) * 1.2)
+    ax.set_xlabel("시험 세트 MAE (%p, 낮을수록 작음)")
+    ax.tick_params(axis="y", length=0)
+    ax.set_title("DRFP 수율 모델의 보유 시험 세트 성능", loc="left", color=NAVY, pad=14)
+    ax.text(0, 1.04, "n=%d, R²=%.4f" % (metric["test_samples"], metric["r2"]),
+            transform=ax.transAxes, color=GRAY, fontsize=9)
+    for bar, value in zip(bars, values):
+        ax.text(value + max(values) * 0.025, bar.get_y() + bar.get_height() / 2,
+                "%.2f" % value, va="center", color=NAVY, fontsize=10)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(out / "fig3_model_performance.png")
+    plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", required=True, type=Path)
@@ -199,6 +227,11 @@ def main():
     if controls:
         fig_yieldbert(summary, args.out)
         generated.append("fig3_yieldbert.png")
+    else:
+        drfp_metrics = summary["yields"]["checks"].get("drfp_random_forest")
+        if drfp_metrics:
+            fig_drfp_performance(summary, args.out)
+            generated.append("fig3_model_performance.png")
     print("생성한 그림:", ", ".join(generated), "→", args.out)
 
 

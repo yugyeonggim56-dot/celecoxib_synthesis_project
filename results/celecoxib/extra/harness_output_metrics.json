@@ -1,0 +1,21 @@
+{
+  "method": "PowerShell string length, with and without whitespace",
+  "files": [
+    {
+      "file": "feynman_result.md",
+      "characters_including_whitespace": 1014,
+      "characters_excluding_whitespace": 806
+    },
+    {
+      "file": "opencode_result.md",
+      "characters_including_whitespace": 1021,
+      "characters_excluding_whitespace": 804
+    },
+    {
+      "file": "pi_result.md",
+      "characters_including_whitespace": 928,
+      "characters_excluding_whitespace": 737
+    }
+  ],
+  "metric": "Harness result text character counts"
+}

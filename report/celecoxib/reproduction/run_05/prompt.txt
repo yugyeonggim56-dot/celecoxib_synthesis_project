@@ -1,0 +1,1725 @@
+TASK: Follow SKILL.md and independently create the full Korean report from frozen data. Output Markdown only. Critical checklist before final: include mandatory markdown headings and all 6 synthesis models; include separate harness comparison because harness_comparison sources are present; include MOPAC, EPI Suite, and Discovery Studio sections because source artifacts are present; include all three Discovery Studio structure figure links (fig4, fig5, fig6) and the route/condition figures; copy the reactant/product molecular formulas and water balance exactly from step_notes.md; do not claim check_numbers totals in the report body. Do not omit any available requested analysis. Do not copy baseline report text. The reproduction is only successful if every item is present and fact-consistent.
+
+TASK: Follow the supplied synthesis-report SKILL.md and independently generate a complete Korean Markdown report for celecoxib. Use only the frozen source data below; do not copy the existing baseline report. This is a reproducibility rerun. Final report must include all sections and analyses required by the skill, cite listed references, and use existing figure links relative to this run directory as ../../figures/fig1_route.png through fig6 as applicable. Return only Markdown report content, no explanation or reasoning. Preserve uncertainty and failed model statuses.
+FIGURE FILES AVAILABLE: fig1_route.png, fig2_conditions.png, fig3_model_performance.png, fig4_dsv_dicarbonyl.png, fig5_dsv_arylhydrazine.png, fig6_dsv_celecoxib.png
+
+### SKILL.md
+---
+name: synthesis-report
+description: 물질 이름과 SMILES가 주어지면 합성 경로·반응 조건·수율 예측 모델을 실행하고, 그 결과만 근거로 구조 이미지가 들어간 합성 보고서(한국어, 20쪽 이하)를 작성한다. 약물의 합성 경로 예측, 조건·수율 모델 결과 정리, 합성 보고서 작성이 필요할 때 사용한다.
+---
+
+# 입력
+
+사용자가 주는 물질 정보:
+
+| 항목 | 필수 | 예 |
+|---|---|---|
+| 물질 이름 | 필수 | 프로프라놀롤 (propranolol) |
+| SMILES | 필수 | `CC(C)NCC(O)COc1cccc2ccccc12` |
+| 선택 이유 메모 | 선택 | 있으면 보고서 1절에 쓴다 |
+
+메모는 `selection_reason` 키에 문자열로 기록한다.
+
+SMILES를 RDKit로 읽지 못하거나 이름과 구조가 맞지 않으면 작업을 멈추고 사용자에게 알린다.
+
+# 작업 폴더
+
+```
+results/<영문 소문자 이름>/
+  input.json            입력 (name, name_ko, smiles)
+  raw/                  모델 원본 출력. 만든 뒤에는 고치지 않는다
+  names.json            화합물·반응 유형 이름. 검증된 이름만 넣는다
+  step_notes.md         단계별 반응 설명. 코드로 검증한 내용만 쓴다
+  summary.json, tables/ scripts/collect_results.py 가 만든다
+report/
+  <이름>/
+    report.md, report.docx, report.pdf, figures/
+```
+
+`raw/`에 둘 파일과 이름은 이 저장소의 `results/propranolol/raw/`를 따른다.
+
+# 절차
+
+단계마다 결과를 파일로 저장한다. 어느 단계든 실패하면 아래 "실패했을 때"를 따른다.
+
+1. **입력 점검** 위 입력 규칙을 확인하고 `input.json`을 만든다.
+2. **경로 예측** `python skill/synthesis-report/scripts/run_aizynth.py --input results/<이름>/input.json --config <config.yml> --out results/<이름>/raw`로 AiZynthFinder를 실행한다. 기본 설정(USPTO 정책, ZINC 재고)의 결과는 `aizynth_plain_summary.json`에, 제한 실행과 경로 트리는 `aizynth_summary.json`, `aizynth_route.json`에 저장된다. 목표 분자가 재고에 있는지 `target_in_original_stock`으로 기록한다. 재고를 보충했으면 `aizynth_catalog_stock.json`에 출처와 조회일을 적는다. 채택한 경로의 단계를 정방향 순서로 `route_reactions.json`에 적고, 반응 분류 라벨을 그대로 화학 유형으로 간주하지 않는다.
+3. **단계 설명** 채택한 단계마다 결합 변화와 반응 유형을 `step_notes.md`에 쓴다. 구조 파싱, 원자 보존, 템플릿 재현을 코드로 확인한 내용만 쓰고, 확인하지 못한 부분은 "미확인"으로 둔다.
+4. **반응 조건** 단계마다 ASKCOS와 Parrot을 실행하고 원본을 `askcos_raw.json`, `parrot_raw.csv`로 저장한다.
+5. **수율** 단계마다 실행 가능한 Yield-BERT와 DRFP 회귀를 실행한다. DRFP 기준 명령은 `python skill/synthesis-report/scripts/run_drfp.py --route results/<이름>/raw/route_reactions.json --dataset <drfp 저장소>/data/az/az-2048-3-true.pkl.gz --raw results/<이름>/raw`이다. 아래 "수율 적용 판정"을 함께 기록한다. 평가 성능은 `drfp_heldout_metrics.json`에 둔다.
+6. **버전 기록** 모델마다 저장소, 버전 또는 커밋, 체크포인트, 실행 여부를 `model_versions.json`에 쓴다.
+7. **취합** `python skill/synthesis-report/scripts/collect_results.py --dir results/<이름>`. `names_missing`에 나온 화합물은 `names.json`에 이름을 추가한다. 이름을 새로 지어내지 않는다.
+8. **그림** `python skill/synthesis-report/scripts/make_figures.py --dir results/<이름> --out report/<이름>/figures` (RDKit, Pillow, matplotlib 필요). 조건 후보나 Yield-BERT 대조 결과가 없으면 해당 그림은 만들지 않는다.
+9. **보고서 작성** Solar Pro4가 이 SKILL을 읽고 아래 "보고서 구성"과 "문체와 근거"를 따라 `report/<이름>/report.md`를 쓴다. 조건 모델이 실패하면 문헌 조건은 출처를 표시한 별도 비교 자료로만 제시하고 모델 결과인 것처럼 쓰지 않는다. 생성 설정은 아래 "보고서 생성 모델 설정"을 따른다.
+10. **점검과 변환** `python skill/synthesis-report/scripts/check_numbers.py --report report/<이름>/report.md --dir results/<이름>`에서 근거를 찾지 못한 수치가 없어야 한다. 그 뒤 `python skill/synthesis-report/scripts/md_to_docx.py report/<이름>/report.md report/<이름>/report.docx`로 DOCX를 만든다. PDF는 Word 또는 LibreOffice의 PDF 내보내기로 만들고 쪽수를 확인한다.
+
+한 모델 실행이 실패해도 그 모델의 오류를 `results/<이름>/failures.md`와 `raw/` 상태 파일에 남긴 뒤 독립된 후속 작업을 계속한다. 실패한 출력을 대신 만들어 넣지 않는다. `collect_results.py`는 빠진 모델 파일과 `not_run` 상태를 허용하며, 결과가 없는 조건·수율 표에는 "실행하지 않음" 또는 "예측하지 못함"을 쓴다.
+
+# 보고서 생성 모델 설정
+
+보고서 재현 시 모델명, API 스냅샷(알 수 있으면), reasoning effort, context window, 자동 압축 임계값, 출력 토큰 한도를 `results/<이름>/report_generation.json`에 기록하고 보고서 7절에도 모델명·effort·context window를 쓴다. 컨텍스트 창은 모델이 지원하는 입력 최대치이고, 자동 압축 임계값은 Codex가 대화 기록을 줄이기 시작하는 기준이므로 서로 다른 설정이다.
+
+| 모델 | 공식 context window | reasoning effort | 최종 보고서 작성 역할 |
+|---|---:|---|---|
+| Solar Pro 4 | 512,000 tokens | `max` | 필수 작성자 |
+| Solar Mini 4.5 | 512,000 tokens | 비교 실험에 쓴 값을 기록한다. 기본값은 reasoning off이므로 생략하지 않는다. | 선택 비교용이며 Pro 4 대체 작성자로 쓰지 않는다. |
+
+Codex의 Solar Pro 4 프로필은 `model_context_window = 512000`, `model_auto_compact_token_limit = 450000`, `model_reasoning_effort = "max"`로 맞춘다. 450,000은 자동 압축 여유를 둔 프로젝트 설정값이며 모델의 공식 한도가 아니다. Mini 4.5 프로필이나 직접 API를 쓴 비교 실행에서는 지원 모델 ID와 `reasoning.effort`를 실행 기록에 남긴다. 보고서 생성 요청의 `max_output_tokens`는 최소 32,768로 두어 추론과 최종 보고서가 같은 출력 한도를 두고 잘리지 않게 한다. 실행 결과의 `status`가 `incomplete`이면 완료된 보고서로 취급하지 않고 충분한 출력 한도로 다시 생성한다. Responses API에서는 최종 본문(`output_text` 또는 message content)만 보고서 작성에 사용한다. 별도 reasoning 항목은 출력·로그·원본 결과 파일에 복사하지 않는다. reasoning 토큰 수 같은 집계 메타데이터만 기록할 수 있다.
+
+테스트에서 Solar Pro 4와 Mini 4.5의 `medium`·`max` 설정을 같은 짧은 결론 작성 프롬프트로 각각 한 번 실행했다. 네 요청 모두 16,384 출력 토큰 한도에서 완료됐다. Pro 4의 두 답변은 사실과 문장 수가 비슷했고 `max` 답변이 더 간결했지만, 단회 비교로 일반적인 정확도나 품질 우위를 단정할 수 없다. 재현 가능한 상세 보고서의 기본값은 사용자 선호와 다단계 종합 작업을 고려해 `max`로 정한다. 출력에 작업 중 추론 또는 자기검토 문장이 포함되면 원문을 보고서나 저장소에 복사하지 않고, 검증된 결론만 남긴다. 테스트 원문은 보관하지 않으며 요약 메타데이터만 `results/celecoxib/extra/solar_reasoning_tests.json`에 둔다.
+# 사용하는 모델
+
+| 역할 | 모델 | 저장소 |
+|---|---|---|
+| 합성 경로 | AiZynthFinder | https://github.com/MolecularAI/aizynthfinder |
+| 합성 경로 | SynthEx | https://github.com/schwallergroup/synthex/tree/submission |
+| 합성 조건 | ASKCOS context_recommender | https://gitlab.com/mlpds_mit/askcosv2/context_recommender |
+| 합성 조건 | Parrot | https://github.com/wangxr0526/Parrot |
+| 산출율(수율) | Yield-BERT (rxn_yields) | https://github.com/rxn4chemistry/rxn_yields |
+| 산출율(수율) | DRFP | https://github.com/reymond-group/drfp |
+
+보고서 7절의 표에는 여섯 모델을 모두 쓰고, 실행하지 않은 모델은 "실행하지 않음"과 이유를 적는다.
+
+# 모델별 입력·실행·출력·해석 주의
+
+## AiZynthFinder
+
+- **입력** 목표 SMILES와 설정 파일(`config.yml`: 확장 정책 `uspto` 템플릿 모델, 재고 `zinc`)
+- **실행** 수업에서 확인한 Python API 호출 순서: `AiZynthFinder(configfile=...)` → `expansion_policy.select("uspto")` → `stock.select("zinc")` → `target_smiles = ...` → `tree_search()` → `build_routes()` → `extract_statistics()`, `routes.dicts`
+- **출력** 탐색 통계(`aizynth_summary.json`), 채택 경로 트리(`aizynth_route.json`)
+- **해석 주의** 경로 점수와 정책 확률은 수율이 아니다. 템플릿 분류 라벨은 실제 반응과 다를 수 있다(예: 말단 에폭사이드의 아민 개환이 "Reductive amination"으로 분류됨). 재고에 있다는 기록은 구매 가능을 뜻하지 않는다. 최상위 경로가 1단계이거나 재고에서 완성되는 다단계 경로가 없으면 그 사실을 한계로 쓰고, 탐색 설정을 바꿨다면 바꾼 내용을 쓴다.
+
+## SynthEx
+
+- **입력** ReactionJSON, RouteJSON. 새 목표 물질에는 LLM 호출(예: Gemini)이 필요해 키와 비용이 든다.
+- **실행** 오프라인 데모는 키 없이 실행되지만 LLM 응답이 시뮬레이션이다.
+- **해석 주의** 자동 실행이 끝까지 완료되지 않을 수 있다(수업 준비 때 아스피린은 경로 생성 단계에서 실패했다). 실행했다면 완료한 단계와 실패한 지점을 쓰고, 실행하지 않았다면 사용하지 않았다고 쓴다.
+
+## ASKCOS context_recommender
+
+- **입력** JSON `{"smiles": "<반응 SMILES>", "reagents": [], "n_conditions": 3}`
+- **실행** 서비스(CPU Docker 이미지)를 띄우고 `POST http://localhost:<포트>/api/v2/condition/FP`. 수업 준비 때 포트는 9901이었다.
+- **출력** 후보 목록. 후보마다 `agents`(성분), `temperature`(K), `score`
+- **해석 주의** 온도는 켈빈이다(°C = K − 273.15). `amt`는 단위가 정의되지 않아 쓰지 않는다. 반응물만 `role`이 `REACTANT`이고 추가된 성분에는 역할이 없다. `score`는 시약 점수의 곱이며 수율이 아니다. 같은 후보 안의 성분끼리 반응하는지 확인한다(수소화물과 물 등).
+
+## Parrot
+
+- **입력** 반응 SMILES를 한 줄씩 적은 텍스트 파일
+- **실행** `python inference.py --config_path configs/config_inference_use_uspto.yaml --input_path <입력.txt> --output_path <출력.csv> --num_workers 1 --inference_batch_size 1 --gpu -1`
+- **출력** CSV(`rxn_smiles, top-k, catalyst1, solvent1, solvent2, reagent1, reagent2, scores`)
+- **해석 주의** 공개 USPTO 설정은 온도를 예측하지 않는다. 빈 칸은 빈 슬롯이다. 성분은 칸 이름 그대로 역할(용매, 시약, 촉매)로 쓴다. `scores`는 빔 서치 순위 점수이며 수율이나 확률이 아니다. ASKCOS와 표기가 다를 수 있다(수산화나트륨: `O[Na]`, `[Na+].[OH-]`). 같은 화합물인지 이름으로 맞춰 비교한다.
+
+## Yield-BERT (rxn_yields)
+
+- **입력** 성분을 모두 넣은 반응 SMILES(반응물, 촉매, 리간드, 염기, 첨가제 >> 생성물)
+- **실행** 저장소의 `trained_models/buchwald_hartwig/FullCV_01_split_2768/checkpoint-1730-epoch-10`을 불러 CPU로 추론하고 학습 평균·표준편차로 역변환한다. 전처리와 역변환은 저장소의 평가 노트북을 따른다.
+- **출력** 반응마다 예측 수율(%) 한 개(`raw_model_output_percent`)
+- **해석 주의** Buchwald–Hartwig 커플링으로 학습했다. 학습 범위 밖 반응에도 숫자는 나온다. 범위 안 대조 입력으로 오차를 함께 보고한다.
+
+## DRFP + 회귀 모델
+
+- **입력** 반응 SMILES(반응물, 용매, 염기 >> 생성물)
+- **실행** `DrfpEncoder.encode(...)`로 2048비트 지문(반경 3, rings, 수소 포함)을 만들고, 저장소의 AstraZeneca ELN 자료(학습·검증 577건)로 랜덤 포레스트(1000그루)를 학습한다. 시험 225건으로 성능을 잰다.
+- **출력** 예측 수율(%), 나무 간 표준편차, 시험 MAE와 R²
+- **해석 주의** DRFP 자체는 지문이며 수율은 회귀 모델이 낸다. 입력 구성이 학습 입력과 다르면 숫자를 수율로 쓰지 않는다.
+
+# 수율 적용 판정
+
+단계마다 두 모델에 대해 다음 둘을 확인하고 `applicable_as_yield_prediction`과 이유를 기록한다.
+
+1. 반응 유형이 모델의 학습 범위 안에 있는가
+2. 입력 구성(조건 성분 포함 여부)이 학습 입력과 같은가
+
+둘 다 "예"일 때만 그 값을 수율로 보고한다. 하나라도 "아니오"이면 원시 수치는 표에 진단값으로만 두고 보고 수율은 "예측하지 못함"으로 쓴다. 단계 수율을 곱한 전체 수율이나 수율에 따른 경로 순위를 만들지 않는다.
+
+# 보고서 구성
+
+필수 내용은 선택한 물질과 이유, 경로·조건·수율 결과, 모델의 성능과 한계(예측이 실패한 경우)다. 20쪽 이하로 쓰고, 표와 그림을 먼저 두고 문장은 해석만 쓴다.
+
+| 절 | 내용 | 표·그림 |
+|---|---|---|
+| 요약 | 경로, 조건, 수율 결과 한 줄씩 | |
+| 1. 선택한 물질과 이유 | 구조나 results의 사실에 근거한 이유 | |
+| 2. 합성 경로 | 단계별 반응과 반응 유형, 채택 기준, 재고 기록 | 그림 1 정방향 경로 구조, 표 1 단계 정리 |
+| 3. 합성 조건 | 단계마다 두 모델의 상위 3개 후보와 검토 | 표 2~3, 그림 2 성분 구조 |
+| 4. 산출율(수율) | 두 모델의 원시 출력, 적용 판정, 보고 수율 | 표 4 |
+| 5. 합성 실험에 대한 결론 | 모델 결과를 취합한 단계별 조건과 수율 | 표 5 |
+| 6. 모델의 성능과 한계 | 예측이 실패하거나 쓸 수 없던 경우, 평가 성능 | 표 6, 그림 3 (Yield-BERT 학습 범위 안 대조가 없으면 DRFP 시험 MAE와 평균 기준을 그림으로 비교) |
+| 7. 사용한 모델과 설정 | 여섯 모델의 저장소, 버전, 설정, 실행 여부 | 표 7 |
+
+`results/<이름>/harness_comparison/` 또는 `results/<이름>/extra/`에 결과가 존재하거나 과제에서 요구한 추가 분석은 보고서에 반드시 포함한다. 추가 분석 절은 다음 순서로 쓴다: 8. 하네스별 보고서 결과 비교(하네스 비교 자료가 있을 때), 9. MOPAC, 10. EPI Suite, 11. Discovery Studio Visualizer와 반응물 접근성. 해당 분석 자료가 없으면 절을 만들지 않고 실행하지 않았다고 완료 점검에 쓴다.
+
+하네스 비교 절은 비교한 하네스 이름, 같은 모델/프롬프트 입력 여부, 결과물 차이와 공통 한계, 각 하네스의 원본 출력 근거를 표로 정리한다. MOPAC 분석은 추가 지침을 따른다. EPI Suite는 MPBPVP의 녹는점·끓는점·증기압을 추정값으로 기록하고, 모델 간 편차와 분해 여부를 알 수 없는 한계를 구분한다. Discovery Studio Visualizer 구조 파일이 있으면 각 구조 그림을 삽입하고 파일과 관찰 범위를 기록한다. SASA 자료가 있으면 정량값을 별도로 제시한다. 반응 복합체나 도킹을 수행하지 않았으면 반응물 접근성의 정량 결론으로 확대하지 않는다. 추가 분석의 수치는 `results/<이름>/extra/`에서 가져와 `check_numbers.py`가 확인하게 한다.
+
+절 번호는 정수로만 쓴다. 보고서 제목은 Markdown H1, 주요 절은 `## 1.`, `## 2.` 형식의 H2로 표기한다. 절 안의 하위 제목은 번호를 붙이지 않는다. 하위 제목의 번호가 수치 검사에 잡히지 않도록 이름만 쓴다.
+절 번호는 정수로만 쓴다. 절 안의 하위 제목에는 `8.1` 같은 소수점 번호를 붙이지 않는다. 수치 점검기가 이를 계산값으로 잘못 읽을 수 있으므로 하위 제목은 이름만 쓴다.
+
+### MOPAC 분석 지침
+
+- 결과 파일에 화합물 구조 출처와 사슬, 방법(PM7 등), 기체상/용매상, 수소 추가 여부, 최적화 기준과 최종 gradient norm, 사용한 출력 키워드, 프로그램 버전, 보고한 물성·전하를 기록한다. 원본 입력·출력 파일을 받지 못했다면 `raw_input_available`과 `raw_output_available`을 `false`로 두고, 사용자 제공 요약을 독립적으로 재현했다고 쓰지 않는다.
+- 부분 전하는 해당 계산 설정에서 얻은 원자별 전자 분포 지표로 해석한다. 전하만으로 반응 위치, 친전자체·친핵체의 실제 접근성, 산성도 또는 반응 속도를 확정하지 않는다. 설폰아마이드의 N–H는 수소결합 공여 부위이며, 설포닐 산소는 수소결합 받개 부위로 구분한다.
+- HOMO–LUMO 간격은 계산한 고립 분자의 궤도 에너지 차이로 보고한다. 이것만으로 반응 장벽, 실험 반응성 또는 전체 분자의 안정성을 단정하지 않는다. 기체상 최적화 구조의 결과를 단백질 결합 구조나 반응 혼합물의 상태로 일반화하지 않는다.
+- GNORM 키워드와 계산된 최종 gradient norm은 구분한다. 최종 값은 지정한 종료 기준보다 낮았는지 함께 기록하고, 키워드 충돌 등 실패 후 수정이 있었다면 최종 계산에 사용한 설정만 결과로 쓰고 수정 내역을 기록한다.
+
+# 문체와 근거
+
+- 한국어 평서문(~다)으로 쓴다. 한 문단은 세 문장 이하다.
+- `gas phase`는 "기체상", `vapor phase`는 "증기상"으로 구분해 쓴다. 제목은 Markdown H1로 표시하고, 제출 전에 어색한 문장·오탈자·단위 표기를 교정한다.
+- 모델 수치·반응 SMILES·화합물 이름은 `summary.json`, `tables/`, `names.json`에서 가져온다. 문헌과 비교하는 수치·조건은 `extra/`에 출처와 함께 저장하고 해당 문헌을 인용한다. 값이나 근거가 없으면 "예측하지 못했다"고 쓴다.
+- 화학 설명(결합 변화, 반응 유형)은 `step_notes.md`에 있는 내용만 쓴다. 명칭, 원자 번호, 아민 차수를 새로 설명하지 않는다.
+- "참고용입니다", "정확하지 않을 수 있습니다" 같은 면책 문구를 쓰지 않는다. 한계는 어떤 값이 어떤 조건에서 맞지 않았는지로 한 번만 쓴다.
+- 작업 과정("요청에 따라", "스크립트를 실행하여"), 파일 경로, 파일 이름을 본문에 쓰지 않는다.
+- 같은 설명을 반복하지 않는다. 표에 있는 수치를 문장으로 다시 나열하지 않고, 표가 말하지 않는 판단만 쓴다.
+- 표에 제시한 수치는 해석 문장에서 다시 반복하지 않는다.
+- 한 개념에는 한 이름을 쓴다. 산출율은 처음에 "산출율(수율)"로 쓰고 이후 "수율"로 쓴다.
+- 모델 점수(정책 확률, ASKCOS 점수, Parrot 점수)는 수율이 아님을 처음 나올 때 한 번 쓰고, 서로 다른 모델의 점수를 비교하지 않는다.
+
+# 실패했을 때
+
+모델 한 개의 실행이 실패하면 해당 모델만 중단하고, 오류와 원인을 `results/<이름>/failures.md` 및 해당 `raw/` 상태 파일에 쓴다. 다른 모델과 보고서 작성은 계속한다. 대체 값을 만들지 않는다. 모델이 숫자를 냈더라도 적용 판정이 "아니오"이면 그 수치는 진단값으로만 두고 6절에 이유를 쓴다.
+
+# 재현성 평가
+
+재현성은 설정을 적어 두는 것만으로 판정하지 않는다. 제출 전에 새 대화에서 동일한 입력, `results/<이름>/`의 동결된 결과 자료, 이 SKILL, Solar Pro 4의 고정 모델 스냅샷과 `max` 설정으로 보고서를 최소 한 번 독립 재생성한다. 원본을 덮어쓰지 말고 `report/<이름>/reproduction/run_01/report.md`에 저장한다. `report_generation.json`에 입력 파일 목록과 SHA-256, 모델 ID·스냅샷, reasoning effort, context window, 출력 토큰 한도, 생성 시각을 기록한다.
+
+재현본과 기준 보고서는 문장 일치율이 아니라 결론의 사실 일치로 비교한다. 필수 절과 여섯 합성 모델, 경로 단계·출발물질, 조건 후보와 점수, 수율 원시값과 적용 판정, 실패 모델의 상태, 문헌 조건·수율 출처, MOPAC/EPI Suite/Discovery Studio 결과와 한계를 대조한다. 사용자가 하네스 비교를 요구했거나 해당 결과가 제공된 경우에는 각 하네스의 차이와 공통점을 반드시 별도 절에 포함한다. SMILES 파싱·원자 수지·분자식은 `step_notes.md`의 코드 검증 결과를 그대로 반영하며, 같은 문단에서 상충하는 식이나 해석을 쓰지 않는다. 구조 그림 링크가 존재하는지, `check_numbers.py`의 미근거 수치가 0인지, PDF가 20쪽 이하인지도 다시 확인한다. 표현·문장 순서 차이는 허용하지만, 근거 없는 수치·조건 추가, 적용 판정 변경, 필수 내용 누락, 상충하는 결론이 하나라도 있으면 재현 실패로 기록하고 스킬 규칙을 고친 뒤 다시 생성한다.
+
+완료 점검의 수치 검사 결과는 모델이 추정해 보고서 본문에 쓰지 않는다. 재생성본 저장 후 실행기가 `check_numbers.py`를 실제 실행하고, 콘솔 결과를 `results/<이름>/report_generation.json`과 최종 작업 요약에 기록한다. 비교표와 판정은 `report/<이름>/reproduction/comparison.md`에 남긴다. 각 항목은 `일치`, `표현 차이`, `불일치`, `평가 불가` 중 하나로 표시하고 증거 위치를 적는다. `step_notes.md`에 코드로 검증된 분자식·원자 수지 결과는 식과 차이를 대조하고, 수치를 반복 서술할 경우 서로 일치하는지 확인한다. `불일치`가 있으면 재현 통과로 보고하지 않는다. API 응답에서는 최종 본문만 재현본으로 저장하고 별도 reasoning 항목은 저장하지 않는다.
+# 완료 점검
+
+최종 답변에 다음을 쓴다.
+
+- 보고서 필수 내용 세 가지(물질 선택 이유, 경로·조건·수율 결과, 모델 성능과 한계)가 각각 몇 절에 있는지
+- 실행하지 않은 모델과 이유
+- `check_numbers.py` 결과(확인한 수치 수, 근거를 찾지 못한 수치 수)
+- 20쪽 이하인지
+
+# 재현과 개선
+
+같은 입력으로 다시 작성해도 채택 경로, 조건 후보, 수율 판정, 결론이 같아야 한다. 문체가 어색하거나 결과가 달라지면 `report.md`를 직접 고치지 않고 이 파일의 규칙(문체와 근거, 보고서 구성, 판정 규칙)을 고쳐서 다시 생성한다.
+
+
+
+
+
+
+
+
+
+### SOURCE: results/celecoxib/input.json
+{
+  "name": "celecoxib",
+  "name_ko": "셀레콕시브",
+  "smiles": "Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F",
+  "selection_reason": "핵심 유기합성 반응이 명확하게 규명되어 있고 검증된 합성 경로와 문헌을 대조하기 쉽다. 위치선택성과 반응 조건 최적화를 분석하기에 적합하며, 분자 복잡도와 작용기 다양성도 적절하다."
+}
+
+
+### SOURCE: results/celecoxib/names.json
+{
+  "compounds": {
+    "Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1": {
+      "ko": "셀레콕시브",
+      "en": "celecoxib"
+    },
+    "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1": {
+      "ko": "1-(4-메틸페닐)-4,4,4-트리플루오로부탄-1,3-디온",
+      "en": "1-(4-methylphenyl)-4,4,4-trifluorobutane-1,3-dione"
+    },
+    "NNc1ccc(S(N)(=O)=O)cc1": {
+      "ko": "4-하이드라지노벤젠설폰아마이드",
+      "en": "4-hydrazinobenzenesulfonamide"
+    },
+    "CC(=O)c1ccc(C)cc1": {
+      "ko": "4-메틸아세토페논",
+      "en": "4-methylacetophenone"
+    },
+    "CCOC(=O)C(F)(F)F": {
+      "ko": "에틸 트리플루오로아세테이트",
+      "en": "ethyl trifluoroacetate"
+    },
+    "CCO": {
+      "ko": "에탄올",
+      "en": "ethanol"
+    },
+    "CO": {
+      "ko": "메탄올",
+      "en": "methanol"
+    },
+    "CC(=O)O": {
+      "ko": "아세트산",
+      "en": "acetic acid"
+    },
+    "CCN(CC)CC": {
+      "ko": "트리에틸아민",
+      "en": "triethylamine"
+    },
+    "Cl": {
+      "ko": "염소 원자 (모델 출력 SMILES; 염산으로 해석하지 않음)",
+      "en": "chlorine atom (model output; not interpreted as hydrochloric acid)"
+    },
+    "O": {
+      "ko": "산소 원자 (모델 출력 SMILES; 물로 해석하지 않음)",
+      "en": "oxygen atom (model output; not interpreted as water)"
+    }
+  },
+  "reaction_classes": {
+    "pyrazole_formation_from_1_3_dicarbonyl_and_arylhydrazine": "1,3-디카보닐 화합물과 아릴하이드라진의 축합 고리화에 의한 피라졸 형성"
+  }
+}
+
+
+### SOURCE: results/celecoxib/step_notes.md
+# 검토된 반응 유형에 근거한 경로 설명
+
+## 정방향 1단계 · 1,3-디카보닐 화합물과 아릴하이드라진의 축합 고리화
+
+전구체: 1-(4-메틸페닐)-4,4,4-트리플루오로부탄-1,3-디온 + 4-하이드라지노벤젠설폰아마이드  
+생성물: celecoxib
+
+AiZynthFinder는 이 연결을 한 단계로 제안했으며, 템플릿 분류 라벨은 `0.0 Unrecognized`였다. 따라서 모델 라벨을 반응 유형의 근거로 사용하지 않았다. 문헌에는 같은 1,3-디케톤과 4-설파모일페닐하이드라진 염산염의 축합 고리화로 celecoxib을 얻는 경로가 보고되어 있다. 이 반응은 1,3-디카보닐 화합물과 하이드라진의 고리화에 의한 피라졸 형성으로 정리했다.
+
+입력 반응물과 생성물의 SMILES는 RDKit로 파싱했다. 계산 분자식은 반응물 합계 `C17H18F3N3O4S`, 생성물 `C17H14F3N3O2S`이며, 차이는 물 2분자에 해당한다. 이 원자 수지 검토는 생성물 예측을 재현하는 반응 템플릿 검증은 아니다.
+
+문헌 경로에서는 4-메틸아세토페논과 에틸 트리플루오로아세테이트로 1,3-디케톤을 먼저 만들고, 이어 하이드라진 염산염으로 고리화한다. AiZynthFinder 결과는 이 선행 제조 단계를 제안하지 않았으며, 재고 표시는 실제 구매 가능성을 확인한 것이 아니다.
+
+
+문헌에서 하이드라진 염산염을 사용하면 1,5-치환 피라졸 생성이 위치선택적으로 진행되어 원하지 않는 1,3-치환 이성질체의 생성을 제한한다고 보고했다. 이 차이는 염 형태를 조건 변수로 비교할 근거가 된다. [WO2019064139A1](https://patents.google.com/patent/WO2019064139A1/en)
+## 검증 범위
+
+SMILES 파싱과 분자식 차이를 코드로 확인했다. 반응 조건·예측 수율·실험 재현성은 모델 실행 또는 실험으로 검증하지 않았다.
+
+
+
+### SOURCE: results/celecoxib/summary.json
+{
+  "target": {
+    "name": "celecoxib",
+    "name_ko": "셀레콕시브",
+    "smiles": "Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F",
+    "selection_reason": "핵심 유기합성 반응이 명확하게 규명되어 있고 검증된 합성 경로와 문헌을 대조하기 쉽다. 위치선택성과 반응 조건 최적화를 분석하기에 적합하며, 분자 복잡도와 작용기 다양성도 적절하다."
+  },
+  "route": {
+    "target_smiles": "Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F",
+    "target_in_original_stock": false,
+    "search": {
+      "aizynthfinder_version": "4.4.1",
+      "policy": "uspto",
+      "iterations": 300,
+      "time_limit_s": 60,
+      "max_transforms": 5,
+      "seed": null,
+      "routes_generated": 283,
+      "routes_solved": 59,
+      "routes_exported": 5,
+      "stock_solved_multistep_routes": 0,
+      "stock_sources": [
+        "zinc"
+      ],
+      "catalog_entries": 0
+    },
+    "plain_run": {
+      "policy": "uspto",
+      "stock": "zinc",
+      "iterations": 100,
+      "time_limit_s": 120,
+      "top_score": 0.9976,
+      "top_route_steps": 1,
+      "top_route_precursors": [
+        {
+          "smiles": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1",
+          "name_ko": "1-(4-메틸페닐)-4,4,4-트리플루오로부탄-1,3-디온"
+        },
+        {
+          "smiles": "NNc1ccc(S(N)(=O)=O)cc1",
+          "name_ko": "4-하이드라지노벤젠설폰아마이드"
+        }
+      ],
+      "multistep_solved_routes": 0
+    },
+    "steps": [
+      {
+        "forward_step": 1,
+        "id": "C1",
+        "reaction_smiles": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1.NNc1ccc(S(N)(=O)=O)cc1>>Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1",
+        "reaction_class": "pyrazole_formation_from_1_3_dicarbonyl_and_arylhydrazine",
+        "reaction_class_ko": "1,3-디카보닐 화합물과 아릴하이드라진의 축합 고리화에 의한 피라졸 형성",
+        "reactants": [
+          {
+            "smiles": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1",
+            "name_ko": "1-(4-메틸페닐)-4,4,4-트리플루오로부탄-1,3-디온",
+            "stock": "ZINC"
+          },
+          {
+            "smiles": "NNc1ccc(S(N)(=O)=O)cc1",
+            "name_ko": "4-하이드라지노벤젠설폰아마이드",
+            "stock": "ZINC"
+          }
+        ],
+        "products": [
+          {
+            "smiles": "Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1",
+            "name_ko": "셀레콕시브"
+          }
+        ],
+        "policy_name": "uspto",
+        "policy_probability": 0.8285,
+        "template_label": "0.0 Unrecognized"
+      }
+    ]
+  },
+  "conditions": {
+    "C1": {
+      "askcos": [
+        {
+          "rank": 1,
+          "components": [
+            {
+              "smiles": "CCO",
+              "name_ko": "에탄올"
+            }
+          ],
+          "temperature_K": 299.85,
+          "temperature_C": 26.7,
+          "score": 0.11682,
+          "review_flags": []
+        },
+        {
+          "rank": 2,
+          "components": [
+            {
+              "smiles": "CCO",
+              "name_ko": "에탄올"
+            },
+            {
+              "smiles": "Cl",
+              "name_ko": "염소 원자 (모델 출력 SMILES; 염산으로 해석하지 않음)"
+            }
+          ],
+          "temperature_K": 293.39,
+          "temperature_C": 20.24,
+          "score": 0.05906,
+          "review_flags": []
+        },
+        {
+          "rank": 3,
+          "components": [
+            {
+              "smiles": "Cl",
+              "name_ko": "염소 원자 (모델 출력 SMILES; 염산으로 해석하지 않음)"
+            }
+          ],
+          "temperature_K": 297.81,
+          "temperature_C": 24.66,
+          "score": 0.03815,
+          "review_flags": []
+        }
+      ],
+      "parrot": [
+        {
+          "rank": 1,
+          "slots": {
+            "solvent1": {
+              "smiles": "CCO",
+              "name_ko": "에탄올"
+            },
+            "reagent1": {
+              "smiles": "Cl",
+              "name_ko": "염소 원자 (모델 출력 SMILES; 염산으로 해석하지 않음)"
+            }
+          },
+          "score": -0.9133
+        },
+        {
+          "rank": 2,
+          "slots": {
+            "solvent1": {
+              "smiles": "CO",
+              "name_ko": "메탄올"
+            },
+            "reagent1": {
+              "smiles": "Cl",
+              "name_ko": "염소 원자 (모델 출력 SMILES; 염산으로 해석하지 않음)"
+            }
+          },
+          "score": -3.2266
+        },
+        {
+          "rank": 3,
+          "slots": {
+            "solvent1": {
+              "smiles": "CC(=O)O",
+              "name_ko": "아세트산"
+            }
+          },
+          "score": -3.4435
+        }
+      ],
+      "askcos_status": "real_inference",
+      "askcos_error": null,
+      "parrot_status": "real_inference",
+      "top1_common_components": [
+        "에탄올"
+      ]
+    }
+  },
+  "yields": {
+    "per_step": {
+      "C1": {
+        "yieldbert_raw_percent": 35.16,
+        "drfp_raw_percent": 29.73,
+        "drfp_tree_std_pp": 32.16,
+        "applicable": {
+          "yieldbert": false,
+          "drfp": false
+        },
+        "reported_yield_percent": null
+      }
+    },
+    "checks": {
+      "yieldbert": {
+        "model": "Yield-BERT (rxnfp SmilesClassificationModel)",
+        "training_reaction_class": "Buchwald-Hartwig coupling",
+        "executed": true,
+        "in_domain_controls": [],
+        "rank_flips": []
+      },
+      "drfp_random_forest": {
+        "dataset": "AstraZeneca ELN yield data bundled with reymond-group/drfp",
+        "train_plus_validation_samples": 577,
+        "test_samples": 225,
+        "fingerprint_bits": 2048,
+        "random_forest_trees": 1000,
+        "mae_pp": 20.84,
+        "r2": 0.2294,
+        "mean_baseline_mae_pp": 26.36
+      }
+    },
+    "reasons": {
+      "yieldbert": "Checkpoint is trained on Buchwald-Hartwig C–N coupling; this step is pyrazole-forming cyclocondensation. Out-of-domain value is diagnostic only.",
+      "drfp": "The model expects reaction inputs containing reactants, solvent, and base. This input contains only reactants and product; applicability also requires the reaction class to match its training domain. Treat the numeric output as diagnostic only."
+    },
+    "ranking_permitted": false
+  },
+  "models": {
+    "aizynthfinder": {
+      "role": "합성 경로",
+      "repository": "https://github.com/MolecularAI/aizynthfinder",
+      "version": "4.4.1",
+      "commit": null,
+      "config": "external-assets/config.yml, policy uspto, stock zinc",
+      "executed": true,
+      "notes": "기본 설정 100 iterations와 120 s; 보조 실행 300 iterations와 60 s"
+    },
+    "synthex": {
+      "role": "합성 경로",
+      "repository": "https://github.com/schwallergroup/synthex/tree/submission",
+      "commit": null,
+      "executed": true,
+      "reason": "A complete workflow execution was recorded, but its retrosynthetic route failed chemical and stock-solved acceptance checks. Other retries failed or returned an empty route; there is no usable SynthEx route.",
+      "attempted": true,
+      "status": "pipeline_completed_route_rejected",
+      "attempts": [
+        {
+          "model": "gemini-3.7-flash",
+          "error": "503 UNAVAILABLE: high demand; retried once with same result"
+        },
+        {
+          "model": "gemini-3.1-pro-preview",
+          "error": "429 RESOURCE_EXHAUSTED: free-tier quota is 0; retry delay reported as 74896 s"
+        }
+      ],
+      "model": "gemini-3.5-flash-lite",
+      "successful_pipeline_run": "raw/synthex_retry_20261202_guided",
+      "completed_stages": [
+        "strategies",
+        "routes",
+        "reviewed_routes",
+        "analyses",
+        "stitched_routes"
+      ],
+      "route_applicability": "not_usable",
+      "route_failure": "Critic marked route NOT satisfactory: one-step cleavage of pyrazole N-aryl bond leaves an unsolved, unpurchasable intermediate; it does not implement the requested diketone + arylhydrazine cyclocondensation.",
+      "other_attempts": [
+        {
+          "model": "gemini-3.7-flash",
+          "status": "failed",
+          "error": "503 UNAVAILABLE"
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "status": "failed",
+          "error": "Initial Windows checkpoint digest mismatch; after newline-byte workaround route builder proposed breaking an aromatic pyrazole bond and exhausted its proposals."
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "status": "failed",
+          "error": "Constrained seeded route yielded an empty route; Critic marked it NOT satisfactory."
+        },
+        {
+          "model": "gemini-3.8-flash",
+          "status": "failed",
+          "error": "503 UNAVAILABLE"
+        }
+      ]
+    },
+    "askcos_context_recommender": {
+      "role": "합성 조건",
+      "repository": "https://gitlab.com/mlpds_mit/askcosv2/context_recommender",
+      "commit": null,
+      "model": "v2 FP",
+      "endpoint": "POST /api/v2/condition/FP",
+      "executed": true,
+      "reason": null,
+      "status": "real_inference",
+      "service": "Docker CPU local service, port 9901"
+    },
+    "parrot": {
+      "role": "합성 조건",
+      "repository": "https://github.com/wangxr0526/Parrot",
+      "commit": null,
+      "checkpoint": "outputs/Parrot_train_in_USPTO_Condition_enhance",
+      "config": "configs/config_inference_use_uspto.yaml",
+      "executed": true,
+      "reason": null,
+      "status": "real_inference",
+      "runtime": "Python 3.10 / PyTorch 1.13.1 CPU; project-local compatibility shim; sequential canonicalization on Windows",
+      "output_candidates": 15
+    },
+    "yield_bert": {
+      "role": "산출율",
+      "repository": "https://github.com/rxn4chemistry/rxn_yields",
+      "commit": null,
+      "checkpoint": "trained_models/buchwald_hartwig/FullCV_01_split_2768/checkpoint-1730-epoch-10",
+      "training_reaction_class": "Buchwald-Hartwig coupling",
+      "executed": true,
+      "reason": "Model ran, but it is trained on Buchwald-Hartwig coupling while route step C1 is pyrazole-forming cyclocondensation; output is out-of-domain diagnostic only.",
+      "status": "real_inference_diagnostic_only",
+      "runtime": "Python 3.10 / PyTorch 1.13.1 CPU; rxnfp 0.1.0 + SimpleTransformers 0.63.6",
+      "raw_model_output_percent": 35.16,
+      "applicable_as_yield_prediction": false
+    },
+    "drfp": {
+      "role": "산출율",
+      "repository": "https://github.com/reymond-group/drfp",
+      "version": "0.3.6",
+      "regressor": "RandomForestRegressor, 1000 trees, random_state 42",
+      "executed": true,
+      "applicable_as_yield_prediction": false,
+      "reason": "입력에 용매와 염기가 없고 학습 반응 유형과 다르다. 출력은 진단값으로만 보관했다."
+    }
+  },
+  "names_missing": []
+}
+
+
+### SOURCE: results/celecoxib/failures.md
+# 실행 실패 및 적용 범위 기록
+
+| 모델 | 상태 | 기록 |
+|---|---|---|
+| SynthEx | 재실행 완료, 경로 부적합 | Gemini 3.5 Flash-Lite로 5단계 파이프라인이 완료되고 체크포인트 검증도 통과했다. 하지만 경로 비평가가 결과를 `NOT satisfactory`로 판정했다. 생성된 한 단계는 피라졸 N-아릴 결합을 끊어 미해결·비재고 중간체를 남겼고, 요청된 디케톤 + 아릴하이드라진 고리화와 다르다. 정확한 고리화 전략을 준 재시도는 빈 경로를 반환했다. Gemini 3.7/3.8 Flash는 503 UNAVAILABLE, 별도 Flash-Lite 재시도는 방향족 결합 절단 연산 오류로 경로를 만들지 못했다. SynthEx의 경로 예측 결과는 채택하지 않는다. |
+| ASKCOS context_recommender | 실행 성공 | CPU Docker v2 FP endpoint에서 후보 3개를 받았다. 후보 속 `Cl`은 원본 모델 SMILES 그대로 보존하며 염산이라고 재해석하지 않는다. |
+| Parrot | 실행 성공 | CPU 체크포인트 추론으로 후보 15개를 얻었다. `Cl` 시약 슬롯도 염산으로 확정할 근거가 없다. 순차 전처리로 Windows 워커 호환 문제를 피했다. |
+| Yield-BERT | 실행 성공, 적용 불가 | Buchwald–Hartwig 학습 체크포인트에서 35.16% 원시 출력. 피라졸 고리화 반응에 대한 out-of-domain 진단값이며 수율 예측으로 쓰지 않는다. |
+
+DRFP도 구조만 넣어 실행했으며 출력 29.73% (트리 표준편차 32.16%p)는 용매·염기 정보 부재와 반응 클래스 불일치 때문에 진단값이다. 두 수율 모델 모두 보고 가능한 셀레콕시브 반응 수율을 제공하지 않는다.
+
+
+### SOURCE: results/celecoxib/raw\model_versions.json
+{
+  "aizynthfinder": {
+    "role": "합성 경로",
+    "repository": "https://github.com/MolecularAI/aizynthfinder",
+    "version": "4.4.1",
+    "commit": null,
+    "config": "external-assets/config.yml, policy uspto, stock zinc",
+    "executed": true,
+    "notes": "기본 설정 100 iterations와 120 s; 보조 실행 300 iterations와 60 s"
+  },
+  "synthex": {
+    "role": "합성 경로",
+    "repository": "https://github.com/schwallergroup/synthex/tree/submission",
+    "commit": null,
+    "executed": true,
+    "reason": "A complete workflow execution was recorded, but its retrosynthetic route failed chemical and stock-solved acceptance checks. Other retries failed or returned an empty route; there is no usable SynthEx route.",
+    "attempted": true,
+    "status": "pipeline_completed_route_rejected",
+    "attempts": [
+      {
+        "model": "gemini-3.7-flash",
+        "error": "503 UNAVAILABLE: high demand; retried once with same result"
+      },
+      {
+        "model": "gemini-3.1-pro-preview",
+        "error": "429 RESOURCE_EXHAUSTED: free-tier quota is 0; retry delay reported as 74896 s"
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "successful_pipeline_run": "raw/synthex_retry_20261202_guided",
+    "completed_stages": [
+      "strategies",
+      "routes",
+      "reviewed_routes",
+      "analyses",
+      "stitched_routes"
+    ],
+    "route_applicability": "not_usable",
+    "route_failure": "Critic marked route NOT satisfactory: one-step cleavage of pyrazole N-aryl bond leaves an unsolved, unpurchasable intermediate; it does not implement the requested diketone + arylhydrazine cyclocondensation.",
+    "other_attempts": [
+      {
+        "model": "gemini-3.7-flash",
+        "status": "failed",
+        "error": "503 UNAVAILABLE"
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": "failed",
+        "error": "Initial Windows checkpoint digest mismatch; after newline-byte workaround route builder proposed breaking an aromatic pyrazole bond and exhausted its proposals."
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": "failed",
+        "error": "Constrained seeded route yielded an empty route; Critic marked it NOT satisfactory."
+      },
+      {
+        "model": "gemini-3.8-flash",
+        "status": "failed",
+        "error": "503 UNAVAILABLE"
+      }
+    ]
+  },
+  "askcos_context_recommender": {
+    "role": "합성 조건",
+    "repository": "https://gitlab.com/mlpds_mit/askcosv2/context_recommender",
+    "commit": null,
+    "model": "v2 FP",
+    "endpoint": "POST /api/v2/condition/FP",
+    "executed": true,
+    "reason": null,
+    "status": "real_inference",
+    "service": "Docker CPU local service, port 9901"
+  },
+  "parrot": {
+    "role": "합성 조건",
+    "repository": "https://github.com/wangxr0526/Parrot",
+    "commit": null,
+    "checkpoint": "outputs/Parrot_train_in_USPTO_Condition_enhance",
+    "config": "configs/config_inference_use_uspto.yaml",
+    "executed": true,
+    "reason": null,
+    "status": "real_inference",
+    "runtime": "Python 3.10 / PyTorch 1.13.1 CPU; project-local compatibility shim; sequential canonicalization on Windows",
+    "output_candidates": 15
+  },
+  "yield_bert": {
+    "role": "산출율",
+    "repository": "https://github.com/rxn4chemistry/rxn_yields",
+    "commit": null,
+    "checkpoint": "trained_models/buchwald_hartwig/FullCV_01_split_2768/checkpoint-1730-epoch-10",
+    "training_reaction_class": "Buchwald-Hartwig coupling",
+    "executed": true,
+    "reason": "Model ran, but it is trained on Buchwald-Hartwig coupling while route step C1 is pyrazole-forming cyclocondensation; output is out-of-domain diagnostic only.",
+    "status": "real_inference_diagnostic_only",
+    "runtime": "Python 3.10 / PyTorch 1.13.1 CPU; rxnfp 0.1.0 + SimpleTransformers 0.63.6",
+    "raw_model_output_percent": 35.16,
+    "applicable_as_yield_prediction": false
+  },
+  "drfp": {
+    "role": "산출율",
+    "repository": "https://github.com/reymond-group/drfp",
+    "version": "0.3.6",
+    "regressor": "RandomForestRegressor, 1000 trees, random_state 42",
+    "executed": true,
+    "applicable_as_yield_prediction": false,
+    "reason": "입력에 용매와 염기가 없고 학습 반응 유형과 다르다. 출력은 진단값으로만 보관했다."
+  }
+}
+
+
+### SOURCE: results/celecoxib/raw\aizynth_plain_summary.json
+{
+  "label": "celecoxib",
+  "target_smiles": "Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F",
+  "selected_expansion_policy": "uspto",
+  "selected_stock": "zinc",
+  "limits": {
+    "iteration_limit": 100,
+    "time_limit_seconds": 120,
+    "max_transforms": 6
+  },
+  "elapsed_seconds": 10.312999999965541,
+  "statistics": {
+    "target": "Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1",
+    "search_time": 10.308184385299683,
+    "first_solution_time": 0.01633763313293457,
+    "first_solution_iteration": 1,
+    "number_of_nodes": 272,
+    "max_transforms": 6,
+    "max_children": 25,
+    "number_of_routes": 117,
+    "number_of_solved_routes": 27,
+    "top_score": 0.9976287063411217,
+    "is_solved": true,
+    "number_of_steps": 1,
+    "number_of_precursors": 2,
+    "number_of_precursors_in_stock": 2,
+    "precursors_in_stock": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1, NNc1ccc(S(N)(=O)=O)cc1",
+    "precursors_not_in_stock": "",
+    "precursors_availability": "zinc;zinc",
+    "policy_used_counts": {
+      "uspto": 271
+    },
+    "profiling": {
+      "expansion_calls": 194,
+      "reactants_generations": 4798,
+      "iterations": 100
+    }
+  },
+  "multistep_solved_route_indices": [],
+  "config_sha256": "59d8ffc228ce11bc9f0f1925821d068677d54dd725f3c5609c532e19967fbc83"
+}
+
+
+### SOURCE: results/celecoxib/raw\aizynth_summary.json
+{
+  "label": "celecoxib",
+  "target_smiles": "Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F",
+  "target_in_original_stock": false,
+  "policy": "uspto",
+  "aizynthfinder_version": "4.4.1",
+  "rdkit_version": "2023.09.6",
+  "search_limits": {
+    "iterations": 300,
+    "seconds": 60,
+    "max_transforms": 5,
+    "seed": null
+  },
+  "elapsed_seconds": 19.625,
+  "statistics": {
+    "target": "Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1",
+    "search_time": 19.60710883140564,
+    "first_solution_time": 0.8705487251281738,
+    "first_solution_iteration": 1,
+    "number_of_nodes": 651,
+    "max_transforms": 5,
+    "max_children": 25,
+    "number_of_routes": 283,
+    "number_of_solved_routes": 59,
+    "top_score": 0.9976287063411217,
+    "is_solved": true,
+    "number_of_steps": 1,
+    "number_of_precursors": 2,
+    "number_of_precursors_in_stock": 2,
+    "precursors_in_stock": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1, NNc1ccc(S(N)(=O)=O)cc1",
+    "precursors_not_in_stock": "",
+    "precursors_availability": "zinc;zinc",
+    "policy_used_counts": {
+      "uspto": 650
+    },
+    "profiling": {
+      "expansion_calls": 454,
+      "reactants_generations": 8775,
+      "iterations": 300
+    }
+  },
+  "route_count": 5,
+  "stock_solved_multistep_route_count": 0,
+  "selected_route_index": 0,
+  "selected_stock_sources": [
+    "zinc"
+  ],
+  "catalog_entry_count": 0,
+  "config_sha256": "59d8ffc228ce11bc9f0f1925821d068677d54dd725f3c5609c532e19967fbc83"
+}
+
+
+### SOURCE: results/celecoxib/raw\aizynth_route.json
+{
+  "route_metadata": {
+    "created_at_iteration": 1,
+    "is_solved": true
+  },
+  "type": "mol",
+  "hide": false,
+  "smiles": "Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1",
+  "is_chemical": true,
+  "in_stock": false,
+  "children": [
+    {
+      "type": "reaction",
+      "hide": false,
+      "smiles": "[cH:1]1[c:2][c:3](-[cH3:4])[n:6](-[cH3:7])[n:5]1>>O=[CH:1][C:2][C:3](=O)[cH3:4].[N:5][N:6][cH3:7]",
+      "is_reaction": true,
+      "metadata": {
+        "template_hash": "5251d3916eea8f4a9b7eff7486773b0e67406e50d8ed4203a082c18d211c008d",
+        "classification": "0.0 Unrecognized",
+        "library_occurence": 178,
+        "policy_probability": 0.828499972820282,
+        "policy_probability_rank": 0,
+        "policy_name": "uspto",
+        "template_code": 13778,
+        "template": "[c;H0;D3;+0:4]-[c;H0;D3;+0:3]1:[cH;D2;+0:2]:[c;H0;D3;+0:1]:[n;H0;D2;+0:5]:[n;H0;D3;+0:6]:1-[c;H0;D3;+0:7]>>O=[C;H0;D3;+0:1]-[CH2;D2;+0:2]-[C;H0;D3;+0:3](=O)-[c;H0;D3;+0:4].[NH2;D1;+0:5]-[NH;D2;+0:6]-[c;H0;D3;+0:7]",
+        "mapped_reaction_smiles": "[CH3:1][c:2]1[cH:3][cH:4][c:5](-[c:6]2[cH:7][c:8]([C:9]([F:10])([F:11])[F:12])[n:13][n:14]2-[c:15]2[cH:16][cH:17][c:18]([S:19]([NH2:20])(=[O:21])=[O:22])[cH:23][cH:24]2)[cH:25][cH:26]1>>[CH3:1][c:2]1[cH:3][cH:4][c:5]([C:6]([CH2:7][C:8]([C:9]([F:10])([F:11])[F:12])=[O:27])=[O:28])[cH:25][cH:26]1.[NH2:13][NH:14][c:15]1[cH:16][cH:17][c:18]([S:19]([NH2:20])(=[O:21])=[O:22])[cH:23][cH:24]1"
+      },
+      "children": [
+        {
+          "type": "mol",
+          "hide": false,
+          "smiles": "NNc1ccc(S(N)(=O)=O)cc1",
+          "is_chemical": true,
+          "in_stock": true
+        },
+        {
+          "type": "mol",
+          "hide": false,
+          "smiles": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1",
+          "is_chemical": true,
+          "in_stock": true
+        }
+      ]
+    }
+  ]
+}
+
+
+### SOURCE: results/celecoxib/raw\aizynth_catalog_stock.json
+{
+  "entries": [],
+  "catalog_source": null,
+  "lookup_date": null,
+  "note": "보충 공급자 카탈로그를 조회하지 않음"
+}
+
+
+### SOURCE: results/celecoxib/raw\route_reactions.json
+[
+  {
+    "forward_step": 1,
+    "unique_reaction_id": "C1",
+    "retrosynthetic_depth": 1,
+    "supported_reaction_class": "pyrazole_formation_from_1_3_dicarbonyl_and_arylhydrazine",
+    "forward_reaction_smiles": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1.NNc1ccc(S(N)(=O)=O)cc1>>Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1"
+  }
+]
+
+
+### SOURCE: results/celecoxib/raw\askcos_raw.json
+[
+  {
+    "status": "real_inference",
+    "response": [
+      {
+        "agents": [
+          {
+            "smi_or_name": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1",
+            "role": "REACTANT",
+            "amt": 1.0
+          },
+          {
+            "smi_or_name": "NNc1ccc(S(N)(=O)=O)cc1",
+            "role": "REACTANT",
+            "amt": 1.0
+          },
+          {
+            "smi_or_name": "CCO",
+            "amt": 30.463397979736328
+          }
+        ],
+        "temperature": 299.8502681851387,
+        "score": 0.11682036386844175
+      },
+      {
+        "agents": [
+          {
+            "smi_or_name": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1",
+            "role": "REACTANT",
+            "amt": 1.0
+          },
+          {
+            "smi_or_name": "NNc1ccc(S(N)(=O)=O)cc1",
+            "role": "REACTANT",
+            "amt": 1.0
+          },
+          {
+            "smi_or_name": "CCO",
+            "amt": 30.43509864807129
+          },
+          {
+            "smi_or_name": "Cl",
+            "amt": 5.970582485198975
+          }
+        ],
+        "temperature": 293.38634954094886,
+        "score": 0.059062312970195596
+      },
+      {
+        "agents": [
+          {
+            "smi_or_name": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1",
+            "role": "REACTANT",
+            "amt": 1.0
+          },
+          {
+            "smi_or_name": "NNc1ccc(S(N)(=O)=O)cc1",
+            "role": "REACTANT",
+            "amt": 1.0
+          },
+          {
+            "smi_or_name": "Cl",
+            "amt": 10.776951789855957
+          }
+        ],
+        "temperature": 297.81468622684474,
+        "score": 0.03814579608254354
+      }
+    ],
+    "unique_reaction_id": "C1",
+    "request": {
+      "smiles": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1.NNc1ccc(S(N)(=O)=O)cc1>>Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1",
+      "reagents": [],
+      "n_conditions": 3
+    },
+    "endpoint": "POST /api/v2/condition/FP"
+  }
+]
+
+
+### SOURCE: results/celecoxib/raw\parrot_raw.csv
+rxn_smiles,top-k,catalyst1,solvent1,solvent2,reagent1,reagent2,scores
+Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1.NNc1ccc(S(N)(=O)=O)cc1>>Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1,top-1,,CCO,,Cl,,-0.9133
+,top-2,,CO,,Cl,,-3.2266
+,top-3,,CC(=O)O,,,,-3.4435
+,top-4,,CC(=O)O,,Cl,,-3.6714
+,top-5,Cl,CCO,,,,-3.7089
+,top-6,,CC(=O)O,,O,,-4.5502
+,top-7,,CCO,,CCN(CC)CC,Cl,-4.583
+,top-8,,CCO,,CC(=O)O,Cl,-4.7303
+,top-9,Cl,CCO,,O,,-5.478
+,top-10,,CO,,,,-6.4589
+,top-11,Cl,CO,,,,-6.556
+,top-12,Cl,CCO,,Cl,,-6.8723
+,top-13,,CO,,CC(=O)O,Cl,-6.9951
+,top-14,Cl,CC(C)O,,,,-7.4833
+,top-15,Cl,CC(C)O,,Cl,,-7.9872
+
+
+### SOURCE: results/celecoxib/raw\yieldbert_route_results.json
+{
+  "executed": true,
+  "model": "Yield-BERT (rxnfp SmilesClassificationModel)",
+  "checkpoint": "C:\\Users\\pc\\rxn_yields\\trained_models\\buchwald_hartwig\\FullCV_01_split_2768\\checkpoint-1730-epoch-10",
+  "training_reaction_class": "Buchwald-Hartwig coupling",
+  "training_split": "FullCV_01, rows 1-2767",
+  "normalization_mean": 32.70961316731369,
+  "normalization_std": 27.162499161167496,
+  "normalized_prediction": 0.09016474336385727,
+  "raw_model_output_percent": 35.158712933301345,
+  "route_step_results": [
+    {
+      "unique_step_id": "C1",
+      "raw_model_output_percent": 35.158712933301345,
+      "applicable_as_yield_prediction": false,
+      "applicability_reason": "Checkpoint is trained on Buchwald-Hartwig C–N coupling; this step is pyrazole-forming cyclocondensation. Out-of-domain value is diagnostic only."
+    }
+  ],
+  "held_out_in_domain_controls": [],
+  "route_ranking_permitted": false
+}
+
+### SOURCE: results/celecoxib/raw\drfp_route_results.json
+{
+  "model": "DRFP 2048/radius-3/H-explicit + random forest",
+  "model_role": "raw out-of-domain diagnostic only",
+  "dataset": "AstraZeneca ELN yield data bundled with reymond-group/drfp",
+  "dataset_path": "data/az/az-2048-3-true.pkl.gz",
+  "dataset_sha256": "478a89e504dabe78cc4bc862a1efddb38b47d9bc51fb2f0b5ad342ba02552e50",
+  "official_split_index": 0,
+  "encoding": {
+    "n_folded_length": 2048,
+    "radius": 3,
+    "rings": true,
+    "include_hydrogens": true
+  },
+  "random_forest": {
+    "trees": 1000,
+    "random_state": 42
+  },
+  "held_out_control": {
+    "samples": 225,
+    "mae_percentage_points": 20.837053575858235,
+    "r2": 0.2293976764213801
+  },
+  "applicable_route_step_count": 0,
+  "route_ranking_permitted": false,
+  "versions": {
+    "python": "3.11.18",
+    "drfp": "0.3.6",
+    "scikit_learn": "1.9.1"
+  },
+  "route_step_results": [
+    {
+      "forward_reaction_smiles": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1.NNc1ccc(S(N)(=O)=O)cc1>>Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1",
+      "model_input_reaction_smiles": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1.NNc1ccc(S(N)(=O)=O)cc1>>Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1",
+      "model_input_variant": "structure_only_original",
+      "reaction_class": "pyrazole_formation_from_1_3_dicarbonyl_and_arylhydrazine",
+      "route_occurrences": [
+        {
+          "route": "target",
+          "step_id": "C1"
+        }
+      ],
+      "unique_step_id": "C1",
+      "raw_model_output_percent": 29.732915540764534,
+      "tree_prediction_standard_deviation_percentage_points": 32.16109164712444,
+      "conditions_present_in_route_input": false,
+      "applicable_as_yield_prediction": false,
+      "applicability_reason": "The model expects reaction inputs containing reactants, solvent, and base. This input contains only reactants and product; applicability also requires the reaction class to match its training domain. Treat the numeric output as diagnostic only."
+    }
+  ]
+}
+
+
+### SOURCE: results/celecoxib/extra\literature_conditions.json
+{
+  "source": {
+    "title": "Continuous processes for the manufacture of celecoxib",
+    "url": "https://patents.google.com/patent/WO2019064139A1/en",
+    "kind": "patent"
+  },
+  "reported_route": {
+    "first_reaction": "Claisen condensation of 4-methylacetophenone and ethyl trifluoroacetate to 4,4,4-trifluoro-1-(4-methylphenyl)butane-1,3-dione",
+    "second_reaction": "Cyclocondensation with (4-sulfamoylphenyl)hydrazine hydrochloride to celecoxib",
+    "historical_reported_yield_percent": 46
+  },
+  "continuous_process_conditions": {
+    "first_step_temperature_celsius": {
+      "nominal": 50,
+      "tolerance": 5
+    },
+    "second_step_temperature_celsius": {
+      "nominal": 90,
+      "tolerance": 5
+    },
+    "first_step_solvent": "absolute ethanol",
+    "second_step_solvent": "ethanol/water",
+    "second_step_hydrazine_form": "(4-sulfamoylphenyl)hydrazine hydrochloride",
+    "first_step_residence_time_minutes": {
+      "minimum": 1,
+      "maximum": 10
+    },
+    "second_step_residence_time_minutes": {
+      "minimum": 7,
+      "maximum": 140
+    },
+    "pressure_note": "Pressure prevents boiling in the continuous reactors"
+  },
+  "alternative_batch_conditions": {
+    "source_title": "Process for preparation of celecoxib",
+    "url": "https://patents.google.com/patent/US7919633B2/en",
+    "solvent": "ethyl acetate/water",
+    "preferred_volume_ratio_ethyl_acetate_to_water": [
+      50,
+      50
+    ],
+    "temperature_range_celsius": {
+      "minimum": 25,
+      "maximum": "solvent reflux"
+    }
+  },
+  "interpretation": "These are literature conditions and reported literature yield, not model predictions or conditions experimentally reproduced in this project.",
+  "regioselectivity_note": "The patent reports that the hydrochloride salt of the hydrazine gives the 1,5-diarylpyrazole regioselectively and limits the undesired 1,3-diarylpyrazole isomer."
+}
+
+
+### SOURCE: results/celecoxib/extra\mopac_pm7.json
+{
+  "analysis": "MOPAC PM7 geometry optimization",
+  "compound": "celecoxib",
+  "structure_source": {
+    "molecule_source": "results/celecoxib/input.json SMILES",
+    "smiles": "Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F",
+    "initial_3d_geometry": "RDKit ETKDGv3, random seed 20261217; MMFF optimization before MOPAC",
+    "hydrogens_added_before_optimization": true,
+    "pdb_reference_not_used_for_coordinates": "3LN1 is discussed elsewhere in the report but was not used to construct this MOPAC input"
+  },
+  "provenance": {
+    "source": "Locally executed MOPAC calculation",
+    "raw_input_available": true,
+    "raw_output_available": true,
+    "mopac_version": "23.2.6",
+    "files": {
+      "input": "celecoxib_pm7.mop",
+      "output": "celecoxib_pm7.out",
+      "archive": "celecoxib_pm7.arc",
+      "auxiliary": "celecoxib_pm7.aux"
+    },
+    "normal_termination": true,
+    "final_files": {
+      "input": "celecoxib_pm7_ef.mop",
+      "output": "celecoxib_pm7_ef.out",
+      "archive": "celecoxib_pm7_ef.arc",
+      "auxiliary": "celecoxib_pm7_ef.aux"
+    },
+    "first_bfgs_attempt_files": {
+      "input": "celecoxib_pm7.mop",
+      "output": "celecoxib_pm7_first.out",
+      "archive": "celecoxib_pm7_first.arc",
+      "auxiliary": "celecoxib_pm7_first.aux"
+    },
+    "bfgs_restart_raw_gradient_norm": 0.68845
+  },
+  "calculation": {
+    "method": "PM7",
+    "phase": "gas phase",
+    "keywords": "PM7 EF GNORM=0.1 CHARGE=0 AUX",
+    "hydrogens_added_before_optimization": true,
+    "optimization_converged": true,
+    "gnorm_threshold": 0.1,
+    "final_gradient_norm_raw": 0.0928,
+    "final_gradient_norm_per_atom": 0.01467,
+    "esp_keyword_included": false,
+    "geometry_generation": "RDKit ETKDGv3 followed by MMFF optimization",
+    "optimizer": "EF",
+    "gnorm_threshold_satisfied": true,
+    "normal_termination": true,
+    "initial_bfgs_attempt": {
+      "raw_gradient_norm": 0.50569,
+      "gnorm_threshold_satisfied": false,
+      "restart_performed": true
+    }
+  },
+  "properties": {
+    "heat_of_formation_kcal_mol": -146.28806,
+    "heat_of_formation_kj_mol": -612.06926,
+    "homo_ev": -9.799,
+    "lumo_ev": -1.356,
+    "homo_lumo_gap_ev": 8.443,
+    "ionization_potential_ev": 9.798671,
+    "dipole_moment_debye": 4.867,
+    "cosmo_surface_area_angstrom2": 355.97,
+    "cosmo_volume_angstrom3": 402.0
+  },
+  "partial_charges_e": {
+    "sulfonamide_nitrogen": -0.943213,
+    "sulfonyl_oxygen_1": -0.913839,
+    "sulfonyl_oxygen_2": -0.912254,
+    "sulfonamide_nh2_hydrogen_1": 0.295172,
+    "sulfonamide_nh2_hydrogen_2": 0.295626,
+    "trifluoromethyl_carbon": 0.573037,
+    "trifluoromethyl_fluorines": [
+      -0.185215,
+      -0.186162,
+      -0.194521
+    ],
+    "sulfur_method_sensitive": 2.351122
+  },
+  "interpretation_sources": [
+    {
+      "title": "MOPAC PM7 method",
+      "url": "https://openmopac.net/Manual/pm7.html"
+    },
+    {
+      "title": "MOPAC GNORM keyword",
+      "url": "https://openmopac.net/Manual/gnorm.html"
+    },
+    {
+      "title": "Hydrogen bonding in sulfonamides",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/11745765/"
+    }
+  ],
+  "interpretation_limits": [
+    "The geometry was generated from the project SMILES and does not use 3LN1 crystallographic coordinates or protein contacts.",
+    "The first BFGS run ended normally but did not meet raw GNORM=0.1; final properties use a restarted EF optimization with raw gradient norm 0.09280.",
+    "Atom-centered partial charges are method-dependent and do not by themselves establish reaction sites, hydrogen-bond roles, acidity, or kinetics.",
+    "The HOMO-LUMO gap of a gas-phase optimized isolated molecule is not a reaction barrier or a direct measure of experimental reaction rate.",
+    "COSMO area and volume values are reported descriptors; no solvent keyword was specified, so the calculation is gas phase.",
+    "No transition state, reaction coordinate, or reactant complex was calculated."
+  ]
+}
+
+
+### SOURCE: results/celecoxib/extra\episuite_mpbpvp.json
+{
+  "parameters": {
+    "cas": null,
+    "smiles": "Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F"
+  },
+  "chemicalProperties": {
+    "name": null,
+    "systematicName": null,
+    "cas": null,
+    "smiles": "Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F",
+    "molecularWeight": null,
+    "molecularFormula": null,
+    "molecularFormulaHtml": null,
+    "organic": null,
+    "organicAcid": null,
+    "aminoAcid": null,
+    "nonStandardMetal": null,
+    "flags": null
+  },
+  "meltingPoint": {
+    "parameters": {
+      "vaporPressureTemperatureCelsius": 25.0,
+      "smiles": "Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F"
+    },
+    "estimatedValue": {
+      "value": 212.6183319091797,
+      "units": "celsius",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "experimentalValues": [],
+    "selectedValue": {
+      "value": 212.6183319091797,
+      "units": "celsius",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "output": "MPBPWIN v1.44 Results\nMPBPVP Estimate\nMelting Point (selected, deg C): 212.6183319091797\nMelting Point (adapted Joback, deg C): 349.8399963378906\nMelting Point (Gold/Ogle, deg C): 178.31292724609375\nMelting Point (mean, deg C): 264.0764465332031\nBoiling Point (deg C): 500.0425109863281\nBoiling Point (K uncorrected): 1023.800048828125\nBoiling Point (K corrected): 773.2025146484375\nVapor Pressure selected (mm Hg): 2.7683968089105386E-10\nVapor Pressure selected (Pa): 3.690881993575708E-8\nVapor Pressure subcooled (mm Hg): 2.7383823208992908E-8\nVapor Pressure subcooled (Pa): 3.6508660778693524E-6\n"
+  },
+  "boilingPoint": {
+    "parameters": {
+      "vaporPressureTemperatureCelsius": 25.0,
+      "smiles": "Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F"
+    },
+    "estimatedValue": {
+      "value": 500.0425109863281,
+      "units": "celsius",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "experimentalValues": [],
+    "selectedValue": {
+      "value": 500.0425109863281,
+      "units": "celsius",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "output": "MPBPWIN v1.44 Results\nMPBPVP Estimate\nMelting Point (selected, deg C): 212.6183319091797\nMelting Point (adapted Joback, deg C): 349.8399963378906\nMelting Point (Gold/Ogle, deg C): 178.31292724609375\nMelting Point (mean, deg C): 264.0764465332031\nBoiling Point (deg C): 500.0425109863281\nBoiling Point (K uncorrected): 1023.800048828125\nBoiling Point (K corrected): 773.2025146484375\nVapor Pressure selected (mm Hg): 2.7683968089105386E-10\nVapor Pressure selected (Pa): 3.690881993575708E-8\nVapor Pressure subcooled (mm Hg): 2.7383823208992908E-8\nVapor Pressure subcooled (Pa): 3.6508660778693524E-6\n"
+  },
+  "vaporPressure": {
+    "parameters": {
+      "vaporPressureTemperatureCelsius": 25.0,
+      "smiles": "Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F"
+    },
+    "estimatedValue": {
+      "model": [
+        {
+          "type": "Antoine",
+          "mmHg": 4.12872427218991E-12,
+          "pa": 5.504497774169032E-10
+        },
+        {
+          "type": "Grain",
+          "mmHg": 2.7683968089105386E-10,
+          "pa": 3.690881993575708E-08
+        },
+        {
+          "type": "Mackay",
+          "mmHg": 8.100498266934309E-10,
+          "pa": 1.079974629944216E-07
+        },
+        {
+          "type": "Selected",
+          "mmHg": 2.7683968089105386E-10,
+          "pa": 3.690881993575708E-08
+        },
+        {
+          "type": "SubCooled",
+          "mmHg": 2.7383823208992908E-08,
+          "pa": 3.6508660778693524E-06
+        }
+      ],
+      "value": 2.7683968089105386E-10,
+      "units": "mmHg",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "experimentalValues": [],
+    "selectedValue": {
+      "value": 2.7683968089105386E-10,
+      "units": "mmHg",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "output": "MPBPWIN v1.44 Results\nMPBPVP Estimate\nMelting Point (selected, deg C): 212.6183319091797\nMelting Point (adapted Joback, deg C): 349.8399963378906\nMelting Point (Gold/Ogle, deg C): 178.31292724609375\nMelting Point (mean, deg C): 264.0764465332031\nBoiling Point (deg C): 500.0425109863281\nBoiling Point (K uncorrected): 1023.800048828125\nBoiling Point (K corrected): 773.2025146484375\nVapor Pressure selected (mm Hg): 2.7683968089105386E-10\nVapor Pressure selected (Pa): 3.690881993575708E-8\nVapor Pressure subcooled (mm Hg): 2.7383823208992908E-8\nVapor Pressure subcooled (Pa): 3.6508660778693524E-6\n"
+  }
+}
+
+
+### SOURCE: results/celecoxib/extra\episuite_precursor_1_13_dicarbonyl.json
+{
+  "parameters": {
+    "cas": null,
+    "smiles": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1"
+  },
+  "chemicalProperties": {
+    "name": null,
+    "systematicName": null,
+    "cas": null,
+    "smiles": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1",
+    "molecularWeight": null,
+    "molecularFormula": null,
+    "molecularFormulaHtml": null,
+    "organic": null,
+    "organicAcid": null,
+    "aminoAcid": null,
+    "nonStandardMetal": null,
+    "flags": null
+  },
+  "meltingPoint": {
+    "parameters": {
+      "vaporPressureTemperatureCelsius": 25.0,
+      "smiles": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1"
+    },
+    "estimatedValue": {
+      "value": 56.46891403198242,
+      "units": "celsius",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "experimentalValues": [],
+    "selectedValue": {
+      "value": 56.46891403198242,
+      "units": "celsius",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "output": "MPBPWIN v1.44 Results\nMPBPVP Estimate\nMelting Point (selected, deg C): 56.46891403198242\nMelting Point (adapted Joback, deg C): 83.55999755859375\nMelting Point (Gold/Ogle, deg C): 42.923370361328125\nMelting Point (mean, deg C): 63.241668701171875\nBoiling Point (deg C): 268.1713562011719\nBoiling Point (K uncorrected): 567.969970703125\nBoiling Point (K corrected): 541.3313598632812\nVapor Pressure selected (mm Hg): 0.005315887807213236\nVapor Pressure selected (Pa): 0.7087247942332832\nVapor Pressure subcooled (mm Hg): 0.010398495011031628\nVapor Pressure subcooled (Pa): 1.3863481518607588\n"
+  },
+  "boilingPoint": {
+    "parameters": {
+      "vaporPressureTemperatureCelsius": 25.0,
+      "smiles": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1"
+    },
+    "estimatedValue": {
+      "value": 268.1713562011719,
+      "units": "celsius",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "experimentalValues": [],
+    "selectedValue": {
+      "value": 268.1713562011719,
+      "units": "celsius",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "output": "MPBPWIN v1.44 Results\nMPBPVP Estimate\nMelting Point (selected, deg C): 56.46891403198242\nMelting Point (adapted Joback, deg C): 83.55999755859375\nMelting Point (Gold/Ogle, deg C): 42.923370361328125\nMelting Point (mean, deg C): 63.241668701171875\nBoiling Point (deg C): 268.1713562011719\nBoiling Point (K uncorrected): 567.969970703125\nBoiling Point (K corrected): 541.3313598632812\nVapor Pressure selected (mm Hg): 0.005315887807213236\nVapor Pressure selected (Pa): 0.7087247942332832\nVapor Pressure subcooled (mm Hg): 0.010398495011031628\nVapor Pressure subcooled (Pa): 1.3863481518607588\n"
+  },
+  "vaporPressure": {
+    "parameters": {
+      "vaporPressureTemperatureCelsius": 25.0,
+      "smiles": "Cc1ccc(C(=O)CC(=O)C(F)(F)F)cc1"
+    },
+    "estimatedValue": {
+      "model": [
+        {
+          "type": "Antoine",
+          "mmHg": 0.005114943254739046,
+          "pa": 0.6819344646083191
+        },
+        {
+          "type": "Grain",
+          "mmHg": 0.005315887807213236,
+          "pa": 0.7087247942332832
+        },
+        {
+          "type": "Mackay",
+          "mmHg": 0.009202836591030869,
+          "pa": 1.2269405799894175
+        },
+        {
+          "type": "Selected",
+          "mmHg": 0.005315887807213236,
+          "pa": 0.7087247942332832
+        },
+        {
+          "type": "SubCooled",
+          "mmHg": 0.010398495011031628,
+          "pa": 1.3863481518607588
+        }
+      ],
+      "value": 0.005315887807213236,
+      "units": "mmHg",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "experimentalValues": [],
+    "selectedValue": {
+      "value": 0.005315887807213236,
+      "units": "mmHg",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "output": "MPBPWIN v1.44 Results\nMPBPVP Estimate\nMelting Point (selected, deg C): 56.46891403198242\nMelting Point (adapted Joback, deg C): 83.55999755859375\nMelting Point (Gold/Ogle, deg C): 42.923370361328125\nMelting Point (mean, deg C): 63.241668701171875\nBoiling Point (deg C): 268.1713562011719\nBoiling Point (K uncorrected): 567.969970703125\nBoiling Point (K corrected): 541.3313598632812\nVapor Pressure selected (mm Hg): 0.005315887807213236\nVapor Pressure selected (Pa): 0.7087247942332832\nVapor Pressure subcooled (mm Hg): 0.010398495011031628\nVapor Pressure subcooled (Pa): 1.3863481518607588\n"
+  }
+}
+
+
+### SOURCE: results/celecoxib/extra\episuite_precursor_2_arylhydrazine.json
+{
+  "parameters": {
+    "cas": null,
+    "smiles": "NNc1ccc(S(N)(=O)=O)cc1"
+  },
+  "chemicalProperties": {
+    "name": null,
+    "systematicName": null,
+    "cas": null,
+    "smiles": "NNc1ccc(S(N)(=O)=O)cc1",
+    "molecularWeight": null,
+    "molecularFormula": null,
+    "molecularFormulaHtml": null,
+    "organic": null,
+    "organicAcid": null,
+    "aminoAcid": null,
+    "nonStandardMetal": null,
+    "flags": null
+  },
+  "meltingPoint": {
+    "parameters": {
+      "vaporPressureTemperatureCelsius": 25.0,
+      "smiles": "NNc1ccc(S(N)(=O)=O)cc1"
+    },
+    "estimatedValue": {
+      "value": 131.92919921875,
+      "units": "celsius",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "experimentalValues": [],
+    "selectedValue": {
+      "value": 131.92919921875,
+      "units": "celsius",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "output": "MPBPWIN v1.44 Results\nMPBPVP Estimate\nMelting Point (selected, deg C): 131.92919921875\nMelting Point (adapted Joback, deg C): 292.3399963378906\nMelting Point (Gold/Ogle, deg C): 91.82650756835938\nMelting Point (mean, deg C): 192.083251953125\nBoiling Point (deg C): 351.9239807128906\nBoiling Point (K uncorrected): 714.6399536132812\nBoiling Point (K corrected): 625.083984375\nVapor Pressure selected (mm Hg): 1.0068498430938696E-5\nVapor Pressure selected (Pa): 0.0013423523478096088\nVapor Pressure subcooled (mm Hg): 1.188258538604714E-4\nVapor Pressure subcooled (Pa): 0.015842100488385767\n"
+  },
+  "boilingPoint": {
+    "parameters": {
+      "vaporPressureTemperatureCelsius": 25.0,
+      "smiles": "NNc1ccc(S(N)(=O)=O)cc1"
+    },
+    "estimatedValue": {
+      "value": 351.9239807128906,
+      "units": "celsius",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "experimentalValues": [],
+    "selectedValue": {
+      "value": 351.9239807128906,
+      "units": "celsius",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "output": "MPBPWIN v1.44 Results\nMPBPVP Estimate\nMelting Point (selected, deg C): 131.92919921875\nMelting Point (adapted Joback, deg C): 292.3399963378906\nMelting Point (Gold/Ogle, deg C): 91.82650756835938\nMelting Point (mean, deg C): 192.083251953125\nBoiling Point (deg C): 351.9239807128906\nBoiling Point (K uncorrected): 714.6399536132812\nBoiling Point (K corrected): 625.083984375\nVapor Pressure selected (mm Hg): 1.0068498430938696E-5\nVapor Pressure selected (Pa): 0.0013423523478096088\nVapor Pressure subcooled (mm Hg): 1.188258538604714E-4\nVapor Pressure subcooled (Pa): 0.015842100488385767\n"
+  },
+  "vaporPressure": {
+    "parameters": {
+      "vaporPressureTemperatureCelsius": 25.0,
+      "smiles": "NNc1ccc(S(N)(=O)=O)cc1"
+    },
+    "estimatedValue": {
+      "model": [
+        {
+          "type": "Antoine",
+          "mmHg": 4.581274424708681E-06,
+          "pa": 0.0006107846688510108
+        },
+        {
+          "type": "Grain",
+          "mmHg": 1.0068498430938696E-05,
+          "pa": 0.0013423523478096088
+        },
+        {
+          "type": "Mackay",
+          "mmHg": 2.0627511264308454E-05,
+          "pa": 0.002750101056780132
+        },
+        {
+          "type": "Selected",
+          "mmHg": 1.0068498430938696E-05,
+          "pa": 0.0013423523478096088
+        },
+        {
+          "type": "SubCooled",
+          "mmHg": 0.0001188258538604714,
+          "pa": 0.015842100488385767
+        }
+      ],
+      "value": 1.0068498430938696E-05,
+      "units": "mmHg",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "experimentalValues": [],
+    "selectedValue": {
+      "value": 1.0068498430938696E-05,
+      "units": "mmHg",
+      "source": "module:mpbpvp",
+      "valueType": "ESTIMATED"
+    },
+    "output": "MPBPWIN v1.44 Results\nMPBPVP Estimate\nMelting Point (selected, deg C): 131.92919921875\nMelting Point (adapted Joback, deg C): 292.3399963378906\nMelting Point (Gold/Ogle, deg C): 91.82650756835938\nMelting Point (mean, deg C): 192.083251953125\nBoiling Point (deg C): 351.9239807128906\nBoiling Point (K uncorrected): 714.6399536132812\nBoiling Point (K corrected): 625.083984375\nVapor Pressure selected (mm Hg): 1.0068498430938696E-5\nVapor Pressure selected (Pa): 0.0013423523478096088\nVapor Pressure subcooled (mm Hg): 1.188258538604714E-4\nVapor Pressure subcooled (Pa): 0.015842100488385767\n"
+  }
+}
+
+
+### SOURCE: results/celecoxib/extra\ds_accessibility_analysis.json
+{
+  "method": "RDKit FreeSASA atom-level SASA on the saved ETKDGv3/MMFF single-conformer structures; Bondi radii; 1.4 A probe",
+  "scope": "Isolated-molecule conformer exposure only; not an intermolecular encounter complex, docking, or kinetic/accessibility prediction.",
+  "structures": {
+    "precursor_1_13_dicarbonyl.mol": {
+      "label": "1,3-dicarbonyl carbonyl centers",
+      "total_sasa_A2": 411.73780152455936,
+      "selected_atoms": [
+        {
+          "atom_index_1based": 6,
+          "element": "C",
+          "sasa_A2": 3.6816924930190753
+        },
+        {
+          "atom_index_1based": 9,
+          "element": "C",
+          "sasa_A2": 1.9619733064881155
+        }
+      ]
+    },
+    "precursor_2_arylhydrazine.mol": {
+      "label": "arylhydrazine terminal nitrogen",
+      "total_sasa_A2": 358.5015668634283,
+      "selected_atoms": [
+        {
+          "atom_index_1based": 1,
+          "element": "N",
+          "sasa_A2": 21.101563299450415
+        },
+        {
+          "atom_index_1based": 2,
+          "element": "N",
+          "sasa_A2": 9.018703019656815
+        }
+      ]
+    }
+  }
+}
+
+### SOURCE: results/celecoxib/harness_comparison\comparison.md
+# 하네스 비교: 셀레콕시브 MOPAC 보고 문안
+
+## 방법
+
+- 공통 과제: `task_prompt.md`
+- 동일한 지침: `skill/synthesis-report/SKILL.md`
+- 공통 근거: 프로젝트 SMILES, EF MOPAC `.mop`/`.out`, `mopac_pm7.json`, 기존 보고서 8절
+- 동일한 모델 표시명: `gpt-5.6-luna`
+- 실행 범위: 각 환경에서 1회, 파일 수정 없이 독립 문안 출력
+
+## 관찰 결과
+
+두 문안 모두 MOPAC v23.2.6, PM7/EF, GNORM=0.1, 정상 종료, 원시 gradient 0.09280, 원자당 gradient 0.01467, 물성·부분 전하 및 SMILES 유래 3D 구조를 정확히 기술했다. 둘 다 초기 BFGS 시도의 원시 GNORM 0.50569가 기준을 충족하지 못해 EF 재시작 결과와 구분해야 한다고 밝혔다. 모두 기체상 단일 분자 계산이며 반응 장벽·실험 수율 계산이 아니라고 명시했다.
+
+OpenCode는 간결한 문안과 주의점 목록을 만들었다(22.2초). Pi 문안은 약 700자 분량으로 수렴 판정, ESP 미사용, 전이상태 미계산 등을 조금 더 상세히 설명했다(24.5초). 수치상 중요한 불일치는 관찰되지 않았다.
+
+## Feynman 결과
+
+Feynman은 `openai-codex/gpt-5.6-luna`로 실행했다. 최종 EF 수치, GNORM 충족, SMILES 유래 구조와 해석 한계를 정확히 기술했지만, 초기 BFGS 실패의 수치는 생략했다. 원문 응답은 `feynman_result.md`에 저장했다.
+
+## 한계
+
+세 환경 모두 한 번씩만 실행했다. 모델 ID는 같지만 OpenCode는 ChatGPT 계정 연결, Pi와 Feynman은 Codex OAuth를 사용했다. 따라서 API 호출 경로까지 동일한 통제 실험은 아니며, 문체와 강조점의 차이로 하네스의 일반적 우수성을 주장하지 않는다. [Feynman 공식 저장소](https://github.com/Companion-Inc/feynman)
+
+## 원본 출력
+
+- [`opencode_result.md`](opencode_result.md)
+- [`pi_result.md`](pi_result.md)
+- [`feynman_result.md`](feynman_result.md)
+- [`task_prompt.md`](task_prompt.md)
+
+
+### SOURCE: results/celecoxib/harness_comparison\opencode_result.md
+
+> build · gpt-5.6-luna
+# MOPAC 결과 반영 문안
+
+MOPAC v23.2.6에서 PM7 EF GNORM=0.1 CHARGE=0 AUX 조건으로 셀레콕시브 중성 단일 분자를 기체상 최적화했다. 구조는 3LN1 결정 좌표가 아니라 프로젝트 SMILES를 RDKit으로 3차원화하고 MMFF로 완화한 구조이며, 수소를 명시적으로 추가했다. 계산은 정상 종료했고 EF 최적화가 수렴했다. 최종 원시 GRADIENT NORM은 0.09280으로 GNORM 기준 0.100보다 낮았으며, PER ATOM 값은 0.01467로 서로 구분된다. 형성열은 −146.28806 kcal mol⁻¹(−612.06926 kJ mol⁻¹), 이온화 퍼텐셜은 9.798671 eV, HOMO와 LUMO는 각각 −9.799와 −1.356 eV, 간격은 8.443 eV다. 쌍극자 모멘트는 4.867 D이며, 보고된 COSMO 면적과 부피는 각각 355.97 Å²와 402.00 Å³다. 설폰아마이드 질소와 설포닐 산소의 전하는 각각 −0.943213, −0.913839 및 −0.912254 e, NH₂ 수소는 +0.295172와 +0.295626 e다. CF₃ 탄소는 +0.573037 e, 불소는 −0.185215, −0.186162, −0.194521 e다.
+
+## 오류·주의점
+
+- 부분 전하는 계산 방법 의존적 전자분포 지표이며 반응 위치, 산성도, 속도 또는 친핵성·친전자성을 단독으로 확정하지 않는다.
+- 설폰아마이드 N–H는 수소결합 공여 부위이고 설포닐 산소는 받개 부위라는 해석만 가능하다.
+- HOMO–LUMO 간격은 고립 분자의 궤도 에너지 차이로, 반응 장벽이나 실험 수율·반응속도 예측값이 아니다.
+- 기체상 단일 분자 계산이므로 용액, 단백질 결합 환경, 반응물 복합체를 나타내지 않는다.
+- COSMO 면적·부피는 보고된 계산 지표이며 용매상 계산 결과로 해석하지 않는다.
+- 최종 물성은 EF 재시작 계산에 해당하며, 초기 BFGS 시도의 미수렴 여부와 혼동하지 않는다.
+
+
+### SOURCE: results/celecoxib/harness_comparison\pi_result.md
+### 보고서 반영 문안
+
+MOPAC v23.2.6에서 `PM7 EF GNORM=0.1 CHARGE=0 AUX` 조건으로 계산했다. 최종 EF 최적화는 정상 종료되었고, 원시 `GRADIENT NORM` 0.09280이 GNORM 기준 0.100 이하이므로 수렴했다. 출력의 `PER ATOM` 값은 0.01467로 원시값과 구분해야 한다. 형성열은 −146.28806 kcal mol⁻¹(−612.06926 kJ mol⁻¹), 이온화 퍼텐셜은 9.798671 eV이다. HOMO와 LUMO는 각각 −9.799 및 −1.356 eV이며, 표시값 기준 간격은 8.443 eV이다. 쌍극자 모멘트는 4.867 D, COSMO 표면적과 부피는 각각 355.97 Å²와 402.00 Å³이다. 설폰아마이드 N, 설포닐 O 두 개, NH₂ 수소의 전하는 각각 −0.943213, −0.913839/−0.912254, +0.295172/+0.295626 e이며, CF₃ 탄소와 F 세 개는 +0.573037, −0.185215/−0.186162/−0.194521 e이다. 구조는 3LN1 결정 좌표가 아니라 프로젝트 SMILES를 RDKit으로 생성한 3D 구조다. 이는 기체상 단일 분자 계산으로, 반응 장벽·실험 수율을 예측하지 않는다.
+
+### 오류·주의점
+
+- 전하와 HOMO–LUMO 간격은 PM7 및 기체상 고립 분자에 의존하는 지표다.
+- 부분 전하만으로 반응 위치, 산성도, 수소결합, 반응 속도를 확정할 수 없다.
+- COSMO 값은 출력 descriptor이며, 용매 효과를 계산했다는 뜻이 아니다.
+- 이번 계산에는 ESP 키워드가 포함되지 않았다.
+- 반응물 복합체, 전이상태, 반응좌표는 계산하지 않았다.
+- 첫 BFGS 시도는 원시 GNORM 0.50569로 기준을 충족하지 못했으며, 최종값은 재시작 EF 계산 결과다.
+
+
+### SOURCE: results/celecoxib/harness_comparison\feynman_result.md
+### 보고서 반영 문안
+
+MOPAC v23.2.6에서 PM7 EF 방법으로 전하 0의 단일 분자를 기체상 최적화했다. 사용 키워드는 `PM7 EF GNORM=0.1 CHARGE=0 AUX`이며, 계산은 정상 종료 표지와 함께 완료되었다. 최종 `GRADIENT NORM` 원시값은 0.09280으로 GNORM 기준 0.1보다 낮았고, `PER ATOM` 값은 0.01467로 별도의 표기값이다. 형성열은 −146.28806 kcal mol⁻¹(−612.06926 kJ mol⁻¹), 이온화 퍼텐셜은 9.798671 eV였다. HOMO와 LUMO는 각각 −9.799 및 −1.356 eV이며, 그 차이는 8.443 eV이다. 쌍극자 모멘트는 4.867 D, COSMO 표면적과 부피는 각각 355.97 Å² 및 402.00 Å³로 출력되었다. 설폰아마이드 질소와 설포닐 산소의 부분 전하는 각각 −0.943213 및 −0.913839/−0.912254 e, N–H 수소는 +0.295172/+0.295626 e였다. CF₃ 탄소는 +0.573037 e, 세 불소는 −0.185215, −0.186162, −0.194521 e였다. 구조는 3LN1 결정 좌표가 아니라 프로젝트 SMILES에서 RDKit으로 생성한 3D 구조다. 이는 기체상 고립 분자의 전자·기하 계산으로, 반응 장벽이나 실험 수율을 예측하지 않는다.
+
+### 오류·주의점
+
+- `GRADIENT NORM` 0.09280과 `PER ATOM` 0.01467을 혼동하지 않는다.
+- COSMO 면적·부피는 출력 descriptor이며, 용매 효과를 포함한 용액상 물성으로 해석하지 않는다.
+- 원자 부분 전하는 계산 방법 의존적 지표로, 반응 위치·산성도·반응 속도를 확정하지 않는다.
+- HOMO–LUMO 간격은 반응 장벽이나 실험 반응성의 직접 측정값이 아니다.
+- 전이상태, 반응 좌표, 반응물 복합체 및 수율 계산은 수행되지 않았다.
+- 비교 입력에 포함되지 않은 `.arc`와 `.aux`는 근거로 사용하지 않았다.
+
+
+### APPROVED REFERENCE LIST FROM BASELINE
+## 참고문헌
+
+1. [RCSB Protein Data Bank, CEL ligand summary](https://www.rcsb.org/ligand/CEL).
+2. [RCSB PDB 3LN1 구조](https://www.rcsb.org/structure/3LN1).
+3. [WO2019064139A1, Continuous processes for the manufacture of celecoxib](https://patents.google.com/patent/WO2019064139A1/en).
+4. [US7919633B2, Process for preparation of celecoxib](https://patents.google.com/patent/US7919633B2/en).
+5. [MOPAC PM7 method](https://openmopac.net/Manual/pm7.html).
+6. [MOPAC GNORM keyword](https://openmopac.net/Manual/gnorm.html).
+7. [Hydrogen bonding in sulfonamides](https://pubmed.ncbi.nlm.nih.gov/11745765/).
+8. [SynthEx](https://github.com/schwallergroup/synthex/tree/submission).
+9. [ASKCOS context_recommender](https://gitlab.com/mlpds_mit/askcosv2/context_recommender).
+10. [Parrot](https://github.com/wangxr0526/Parrot).
+11. [Yield-BERT / rxn_yields](https://github.com/rxn4chemistry/rxn_yields).
+12. [DRFP](https://github.com/reymond-group/drfp).
+13. [Feynman research agent](https://github.com/Companion-Inc/feynman).
+14. [U.S. EPA, EPI Suite overview and beta web application](https://www.epa.gov/tsca-screening-tools/epi-suitetm-estimation-program-interface).
+15. [RDKit FreeSASA](https://www.rdkit.org/docs/source/rdkit.Chem.rdFreeSASA.html).
+
+----
+
+**완료 점검**
+
+- 보고서 필수 내용 세 가지: 물질 선택 이유는 1절, 경로·조건·수율 결과는 2~5절, 모델 성능과 한계는 6절에 각각 있다.
+- 실행하지 않은 분석 하네스: 이번 비교는 OpenCode, Pi, Feynman을 각각 1회 실행했다. 합성과 직접 관련된 여섯 모델 중 실행하지 않은 모델은 없다.
+- 수치 점검기에서 본문 수치의 근거를 대조했고, 누락 여부를 확인했다.
+- EPI Suite MPBPVP 물성 추정은 10절에, Discovery Studio 3D 구조 확인과 SASA 보조 분석은 11절에 정리했다.
+- 전체 분량은 20쪽 이하이며 표와 그림을 우선 두고 문단은 세 문장 이내로 작성했다.
+
+
+
+
+

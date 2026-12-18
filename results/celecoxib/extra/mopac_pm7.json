@@ -2,46 +2,82 @@
   "analysis": "MOPAC PM7 geometry optimization",
   "compound": "celecoxib",
   "structure_source": {
-    "pdb_id": "3LN1",
-    "ligand_id": "CEL",
-    "author_chain": "A",
-    "label_asym_id": "L",
-    "url": "https://www.rcsb.org/structure/3LN1"
+    "molecule_source": "results/celecoxib/input.json SMILES",
+    "smiles": "Cc1ccc(cc1)c2cc(nn2c3ccc(cc3)S(=O)(=O)N)C(F)(F)F",
+    "initial_3d_geometry": "RDKit ETKDGv3, random seed 20261217; MMFF optimization before MOPAC",
+    "hydrogens_added_before_optimization": true,
+    "pdb_reference_not_used_for_coordinates": "3LN1 is discussed elsewhere in the report but was not used to construct this MOPAC input"
   },
   "provenance": {
-    "source": "User-provided calculation summary",
-    "raw_input_available": false,
-    "raw_output_available": false,
-    "mopac_version": null
+    "source": "Locally executed MOPAC calculation",
+    "raw_input_available": true,
+    "raw_output_available": true,
+    "mopac_version": "23.2.6",
+    "files": {
+      "input": "celecoxib_pm7.mop",
+      "output": "celecoxib_pm7.out",
+      "archive": "celecoxib_pm7.arc",
+      "auxiliary": "celecoxib_pm7.aux"
+    },
+    "normal_termination": true,
+    "final_files": {
+      "input": "celecoxib_pm7_ef.mop",
+      "output": "celecoxib_pm7_ef.out",
+      "archive": "celecoxib_pm7_ef.arc",
+      "auxiliary": "celecoxib_pm7_ef.aux"
+    },
+    "first_bfgs_attempt_files": {
+      "input": "celecoxib_pm7.mop",
+      "output": "celecoxib_pm7_first.out",
+      "archive": "celecoxib_pm7_first.arc",
+      "auxiliary": "celecoxib_pm7_first.aux"
+    },
+    "bfgs_restart_raw_gradient_norm": 0.68845
   },
   "calculation": {
     "method": "PM7",
     "phase": "gas phase",
+    "keywords": "PM7 EF GNORM=0.1 CHARGE=0 AUX",
     "hydrogens_added_before_optimization": true,
     "optimization_converged": true,
-    "gnorm_threshold_kcal_mol_angstrom": 0.1,
-    "final_gradient_norm_kcal_mol_angstrom": 0.086,
-    "esp_keyword_removed_after_sulfur_d_orbital_conflict": true
+    "gnorm_threshold": 0.1,
+    "final_gradient_norm_raw": 0.0928,
+    "final_gradient_norm_per_atom": 0.01467,
+    "esp_keyword_included": false,
+    "geometry_generation": "RDKit ETKDGv3 followed by MMFF optimization",
+    "optimizer": "EF",
+    "gnorm_threshold_satisfied": true,
+    "normal_termination": true,
+    "initial_bfgs_attempt": {
+      "raw_gradient_norm": 0.50569,
+      "gnorm_threshold_satisfied": false,
+      "restart_performed": true
+    }
   },
   "properties": {
-    "heat_of_formation_kcal_mol": -146.28,
-    "heat_of_formation_kj_mol": -612.06,
-    "homo_ev": -9.793,
-    "lumo_ev": -1.354,
-    "homo_lumo_gap_ev": 8.44,
-    "ionization_energy_ev": 9.79,
-    "dipole_moment_debye": 4.79,
-    "cosmo_surface_area_angstrom2": 358.2,
-    "cosmo_volume_angstrom3": 410.3
+    "heat_of_formation_kcal_mol": -146.28806,
+    "heat_of_formation_kj_mol": -612.06926,
+    "homo_ev": -9.799,
+    "lumo_ev": -1.356,
+    "homo_lumo_gap_ev": 8.443,
+    "ionization_potential_ev": 9.798671,
+    "dipole_moment_debye": 4.867,
+    "cosmo_surface_area_angstrom2": 355.97,
+    "cosmo_volume_angstrom3": 402.0
   },
   "partial_charges_e": {
-    "sulfonamide_nitrogen": -0.94,
-    "sulfonyl_oxygen_1": -0.91,
-    "sulfonyl_oxygen_2": -0.91,
-    "sulfonamide_nh2_hydrogen_approx_each": 0.295,
-    "trifluoromethyl_carbon": 0.57,
-    "trifluoromethyl_fluorine_approx_each": -0.19,
-    "sulfur_method_sensitive": 2.35
+    "sulfonamide_nitrogen": -0.943213,
+    "sulfonyl_oxygen_1": -0.913839,
+    "sulfonyl_oxygen_2": -0.912254,
+    "sulfonamide_nh2_hydrogen_1": 0.295172,
+    "sulfonamide_nh2_hydrogen_2": 0.295626,
+    "trifluoromethyl_carbon": 0.573037,
+    "trifluoromethyl_fluorines": [
+      -0.185215,
+      -0.186162,
+      -0.194521
+    ],
+    "sulfur_method_sensitive": 2.351122
   },
   "interpretation_sources": [
     {
@@ -58,8 +94,11 @@
     }
   ],
   "interpretation_limits": [
+    "The geometry was generated from the project SMILES and does not use 3LN1 crystallographic coordinates or protein contacts.",
+    "The first BFGS run ended normally but did not meet raw GNORM=0.1; final properties use a restarted EF optimization with raw gradient norm 0.09280.",
     "Atom-centered partial charges are method-dependent and do not by themselves establish reaction sites, hydrogen-bond roles, acidity, or kinetics.",
     "The HOMO-LUMO gap of a gas-phase optimized isolated molecule is not a reaction barrier or a direct measure of experimental reaction rate.",
-    "Raw MOPAC input and output files were not provided, so the calculation could not be independently rerun from this summary."
+    "COSMO area and volume values are reported descriptors; no solvent keyword was specified, so the calculation is gas phase.",
+    "No transition state, reaction coordinate, or reactant complex was calculated."
   ]
 }

@@ -8,7 +8,7 @@
 |---|---|
 | `skill/synthesis-report/SKILL.md` | 입력 형식, 여섯 모델의 저장소와 실행 지침, 적용 판정, 보고서 규칙 |
 | `skill/synthesis-report/scripts/` | AiZynthFinder·DRFP 실행 코드, 결과 취합, 그림·수치 검사·DOCX 생성 코드 |
-| `results/celecoxib/` | 입력과 선정 이유, 원본 모델 출력, 단계 설명, 실패 기록, 취합 표, MOPAC PM7 추가 분석 요약 |
+| `results/celecoxib/` | 입력과 선정 이유, 원본 모델 출력, 단계 설명, 실패 기록, 취합 표, MOPAC 원본 계산 파일과 하네스 비교 |
 | `report/celecoxib/` | Solar Pro4가 작성한 한국어 최종 보고서(Markdown, DOCX, PDF), 구조 경로 그림 |
 
 모델 체크포인트와 AiZynthFinder 정책·재고 데이터는 크기 및 별도 설치가 필요해 저장소에 포함하지 않는다. 모델별 상태와 실행 제한은 `results/celecoxib/failures.md`와 `raw/model_versions.json`에 기록했다.

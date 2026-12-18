@@ -1,0 +1,42 @@
+[
+  {
+    "label": "pro4-medium",
+    "model": "solar-pro4-260806",
+    "status": "completed",
+    "elapsed_sec": 20.34,
+    "output_tokens": 950,
+    "reasoning_tokens": 813,
+    "error": null,
+    "date": "2026-12-18"
+  },
+  {
+    "label": "pro4-max",
+    "model": "solar-pro4-260806",
+    "status": "completed",
+    "elapsed_sec": 14.66,
+    "output_tokens": 789,
+    "reasoning_tokens": 657,
+    "error": null,
+    "date": "2026-12-18"
+  },
+  {
+    "label": "mini-medium",
+    "model": "solar-mini-4-5-261203",
+    "status": "completed",
+    "elapsed_sec": 3.01,
+    "output_tokens": 855,
+    "reasoning_tokens": 721,
+    "error": null,
+    "date": "2026-12-18"
+  },
+  {
+    "label": "mini-max",
+    "model": "solar-mini-4-5-261203",
+    "status": "completed",
+    "elapsed_sec": 2.69,
+    "output_tokens": 494,
+    "reasoning_tokens": 378,
+    "error": null,
+    "date": "2026-12-18"
+  }
+]

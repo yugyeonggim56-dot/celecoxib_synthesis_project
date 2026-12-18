@@ -1,0 +1,145 @@
+{
+  "model_snapshot": "alias used; CLI did not expose returned snapshot",
+  "checker_sha256": "E609A25D470B394CA70F83F852B55DA1A8C40CAC4DF7D487DA551B167937C5D8",
+  "created_utc": "2026-12-18T13:14:15.2457866Z",
+  "max_output_tokens": 32768,
+  "model": "solar-pro-4",
+  "provider": "upstage",
+  "skill_sha256": "7E95021B759F4DA6D9513C51C856213B9EC995AAA18D38BC3FD6646D528ED3E9",
+  "model_context_window": 512000,
+  "output_tokens": 8843,
+  "baseline_report_sha256": "F6612FB4105D1E687330766DB6C7E7C1C8D778AEDFBB8D6DC9118BBE4FBBE81D",
+  "purpose": "Solar Pro 4 report reproducibility",
+  "prompt_sha256": "D326E81CAB8F812A4ABBF6C995A7262C51114E823EB0EC0843B1133B7A580232",
+  "status": "completed",
+  "reasoning_effort": "max",
+  "run_id": "run_05",
+  "input_tokens": 60161,
+  "model_auto_compact_token_limit": 450000,
+  "input_files": [
+    {
+      "path": "results/celecoxib/input.json",
+      "sha256": "A058C92ADACD09672EDF8B61C89E1ACECD0CB496BDBCCD316E1DB3193067529A"
+    },
+    {
+      "path": "results/celecoxib/names.json",
+      "sha256": "82FD0DC2FD4B9360FA4B238A0B2367595634AC5F1C2089D5173A94A5E3E418C2"
+    },
+    {
+      "path": "results/celecoxib/step_notes.md",
+      "sha256": "2B54256333775A91A7D4E8A280AA82309AD05DC54193C0396AAAAF2BFB73EA25"
+    },
+    {
+      "path": "results/celecoxib/summary.json",
+      "sha256": "9C6AF6290D1A140A8E43B8664C6C7E562EBBF6F493C412BE77BDFB8AB3B21830"
+    },
+    {
+      "path": "results/celecoxib/failures.md",
+      "sha256": "91DC03137F31B0E3F1446F0FBC83FAC6B719A055726EE318CA90511E18AB8D33"
+    },
+    {
+      "path": "results/celecoxib/raw\\model_versions.json",
+      "sha256": "FC2D8809BA98F838C291D81965D9CFEFB9F80BEC766618C3FB8229D040AB5A4A"
+    },
+    {
+      "path": "results/celecoxib/raw\\aizynth_plain_summary.json",
+      "sha256": "EB1430C03693DF38053986D9A4BAAFBE093E49FF6938DD6932D5AABDDDA40C59"
+    },
+    {
+      "path": "results/celecoxib/raw\\aizynth_summary.json",
+      "sha256": "4FE3602E07D22BA86BD47E39A7F549841FFFFA01C309FBE9ECA95850450BB493"
+    },
+    {
+      "path": "results/celecoxib/raw\\aizynth_route.json",
+      "sha256": "7409924A0662B49DDD5D725E6D5DD91235286756A182770C075D6E08EEBB9886"
+    },
+    {
+      "path": "results/celecoxib/raw\\aizynth_catalog_stock.json",
+      "sha256": "3F18D00966C31F8372B090E9743196636C5ECC28CFA917AFFA64B148764FB16D"
+    },
+    {
+      "path": "results/celecoxib/raw\\route_reactions.json",
+      "sha256": "EDAC9557D97216F2674F02C622FDE72B41E461FBDB7539F59058F8E833EEF1FD"
+    },
+    {
+      "path": "results/celecoxib/raw\\askcos_raw.json",
+      "sha256": "E8E53CE060E61211E6E91AC0F7D072F1C5615F43B2A55C9F7401ED6EB905CC90"
+    },
+    {
+      "path": "results/celecoxib/raw\\parrot_raw.csv",
+      "sha256": "FCC02DAABDF1605BCF871EBD291E7C441163D4116728838FF7AB82CACDE534DD"
+    },
+    {
+      "path": "results/celecoxib/raw\\yieldbert_route_results.json",
+      "sha256": "39AFEED1D106700F38B774CF37721B777631028AE379B54D270253D0266D23A6"
+    },
+    {
+      "path": "results/celecoxib/raw\\drfp_route_results.json",
+      "sha256": "4A9A9B1D1316EF6BFA5A6E09779C7A74C13E177507509355EB22F252986DEA8A"
+    },
+    {
+      "path": "results/celecoxib/extra\\literature_conditions.json",
+      "sha256": "F10500BF717FCD381D6A8D0BF67D4F82D5CC06669FA9E626E8233DFE7B95E611"
+    },
+    {
+      "path": "results/celecoxib/extra\\mopac_pm7.json",
+      "sha256": "284F2DC6EBD597EE153A364D6EBED028899D8A18C2BE58C07121BF1213CF6A39"
+    },
+    {
+      "path": "results/celecoxib/extra\\episuite_mpbpvp.json",
+      "sha256": "3955DAB0C0C57D3039E4E6393760BFF98ABE997555DC71B3AD4A1A37438874FA"
+    },
+    {
+      "path": "results/celecoxib/extra\\episuite_precursor_1_13_dicarbonyl.json",
+      "sha256": "0ECE89B8433C0CA3CCB8F0EE0F80107F485747ABC5D74F37A7B61DADE47AD127"
+    },
+    {
+      "path": "results/celecoxib/extra\\episuite_precursor_2_arylhydrazine.json",
+      "sha256": "80CE899AA5D224A261C9B7F7E0C8E41F022083D89C229D4B61336BB2158CEC41"
+    },
+    {
+      "path": "results/celecoxib/extra\\ds_accessibility_analysis.json",
+      "sha256": "38BD7A34F80769A73577D801BFE7C5534EDFDFC912B8F02B66E6BACE7C23B2FC"
+    },
+    {
+      "path": "results/celecoxib/extra\\harness_output_metrics.json",
+      "sha256": "452B924EA7AB9B8BB27D79677E1AAE7F75C4BF67816FF4DC9DF7A025C826A7EC"
+    },
+    {
+      "path": "results/celecoxib/harness_comparison\\comparison.md",
+      "sha256": "F8F2EBD6D42960669052DF61BD41DF0CF183CED7AD4AED0876D60701B25263A0"
+    },
+    {
+      "path": "results/celecoxib/harness_comparison\\opencode_result.md",
+      "sha256": "2D1944FC78A4CFDE282624B6760B35ED037EDFDC2DC74835C585BCF9A00CA0CB"
+    },
+    {
+      "path": "results/celecoxib/harness_comparison\\pi_result.md",
+      "sha256": "5F28E0AF17DA539DEC7F9E96E95F814D3C4E523FC6BFC4532A6D34C511829C7E"
+    },
+    {
+      "path": "results/celecoxib/harness_comparison\\feynman_result.md",
+      "sha256": "696866287E2CC8C0087022577DA829F323CDD46CBB44767BDAC3E7F4CADE5465"
+    }
+  ],
+  "reasoning_tokens": 1904,
+  "solar_mini_version": 4.5,
+  "comparison_output_token_limit": 16384,
+  "model_metadata_warning": "Codex CLI used fallback metadata because solar-pro-4 metadata was not found; generation completed.",
+  "normalizer": "skill/synthesis-report/scripts/finalize_report_structure.py",
+  "pdf_sha256": "822862D0A72CBD1D15AF6F367028F4932E4433AEF8A08C0473671F549B13911D",
+  "generated_report": "report/celecoxib/reproduction/run_05/report.md",
+  "final_report": "report/celecoxib/report.md",
+  "docx_sha256": "990E95C43C871EE0BC0A8A26C6836DA40BEFD3CD0130AE8E5F080896377BC17B",
+  "normalizer_sha256": "B0CDB3D82458C8B8279E322D4D3BF1663107C88CB4794D2F6F09705AC342BFD5",
+  "generated_report_sha256": "D10AD0C9D9EB7F4553379B7CC1155BAC4240999D50E3B4AE41F8E64EEFF1CC1F",
+  "docx": "report/celecoxib/report.docx",
+  "pdf": "report/celecoxib/report.pdf",
+  "final_report_sha256": "57119B79D58265894E4A265A170020DD68090B8F7F4F16483B538AD777ADC0E7",
+  "check_numbers_checked": 167,
+  "pdf_pages": 15,
+  "check_numbers_unsupported": 0,
+  "page_limit": 20,
+  "format_reproduction": "pass after deterministic H1 and summary heading normalization; report prose unchanged",
+  "content_reproduction": "pass"
+}

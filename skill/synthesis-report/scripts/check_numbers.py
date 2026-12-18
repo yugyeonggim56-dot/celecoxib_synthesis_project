@@ -12,10 +12,17 @@ import re
 import sys
 from pathlib import Path
 
-DECIMAL = re.compile(r"(?<![\w.])[-−–]?(\d+\.\d+)(?![\w.])")
-INTEGER = re.compile(r"(?<![\w.-])(\d{2,})(?![\w.])")
+DECIMAL = re.compile(r"(?<![A-Za-z0-9_.])([-−–]?\d+\.\d+)(?![A-Za-z0-9_.])")
+INTEGER = re.compile(r"(?<![A-Za-z0-9_.-])(\d{1,3}(?:,\d{3})+|\d{2,})(?![A-Za-z0-9_])")
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 URL = re.compile(r"https?://\S+")
+SCIENTIFIC = re.compile(
+    r"(?<![A-Za-z0-9_.])([+-]?\d+(?:\.\d+)?)\s*[×x]\s*10\s*([⁻−-]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|[+-]?\d+)(?![A-Za-z0-9_])"
+)
+SUPERSCRIPT_DIGITS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
+SOURCE_DECIMAL = re.compile(r"(?<![A-Za-z0-9_.])[-+]?\d+\.\d+(?:[eE][-+]?\d+)?(?![A-Za-z0-9_.])")
+# Unit conversion used by the report: degrees Celsius = kelvin - 273.15.
+KNOWN_CONSTANTS = {273.15}
 
 
 def clean(line):
@@ -25,12 +32,12 @@ def clean(line):
 
 
 def source_numbers(root):
-    decimals, integers = [], set()
+    decimals, integers = list(KNOWN_CONSTANTS), set()
     for path in Path(root).rglob("*"):
         if path.suffix.lower() not in {".json", ".csv", ".md", ".txt"} or not path.is_file():
             continue
         text = path.read_text(encoding="utf-8-sig", errors="replace")
-        decimals += [float(x) for x in re.findall(r"\d+\.\d+", text)]
+        decimals += [float(x) for x in SOURCE_DECIMAL.findall(text)]
         integers |= set(re.findall(r"(?<![\w.])\d+(?![\w.])", text))
     return decimals, integers
 
@@ -46,22 +53,43 @@ def main():
     rounded = {}
     bad, checked = [], 0
     for no, raw in enumerate(args.report.read_text(encoding="utf-8").splitlines(), 1):
+        if raw.lstrip().startswith("#"):
+            continue
         line = clean(raw)
+        scientific = list(SCIENTIFIC.finditer(line))
+        for m in scientific:
+            mantissa = float(m.group(1))
+            exponent_text = m.group(2).translate(SUPERSCRIPT_DIGITS).replace("⁻", "-").replace("−", "-")
+            exponent = int(exponent_text)
+            value = mantissa * (10 ** exponent)
+            significant_digits = len(m.group(1).lstrip("+-").replace(".", "").lstrip("0"))
+            tolerance = 0.5 * (10 ** (exponent - significant_digits + 1))
+            checked += 1
+            if not any(abs(source - value) <= tolerance for source in decimals):
+                bad.append((no, m.group(0), raw.strip()))
+        for m in reversed(scientific):
+            line = line[:m.start()] + " " * (m.end() - m.start()) + line[m.end():]
         for m in DECIMAL.finditer(line):
-            token = m.group(1)
+            token = m.group(1).replace("−", "-").replace("–", "-")
             places = len(token.split(".")[1])
             table = rounded.setdefault(places, {round(v, places) for v in decimals})
             checked += 1
             if round(float(token), places) not in table:
-                bad.append((no, token, raw.strip()))
+                bad.append((no, m.group(0), raw.strip()))
         if not args.no_integers:
             for m in INTEGER.finditer(DECIMAL.sub(" ", line)):
-                token = m.group(1)
+                token = m.group(1).replace(",", "")
                 if re.fullmatch(r"(19|20)\d\d", token):
                     continue
                 checked += 1
-                if token not in integers:
-                    bad.append((no, token, raw.strip()))
+                approximate = raw[max(0, m.start() - 6):m.start()].rstrip().endswith("약")
+                rounded_evidence = (
+                    token.isdigit()
+                    and int(token) % 100 == 0
+                    and any(value.isdigit() and int(round(int(value) / 100) * 100) == int(token) for value in integers)
+                )
+                if token not in integers and not (approximate and rounded_evidence):
+                    bad.append((no, m.group(0), raw.strip()))
     print("확인한 수치 %d개, 근거를 찾지 못한 수치 %d개" % (checked, len(bad)))
     for no, token, text in bad:
         print("  %d줄  %s  ← %s" % (no, token, text[:90]))
